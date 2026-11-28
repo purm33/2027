@@ -52,7 +52,7 @@ textarea.ans{min-height:110px;line-height:1.8;font-size:18px}
 </style>
 </head>
 <body data-tab="study" data-site="student">
-<script src="nav.js?v=202611282047"></script>
+<script src="nav.js?v=202611282050"></script>
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast"></div>
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="robo" viewBox="0 0 160 170">
@@ -65,10 +65,10 @@ textarea.ans{min-height:110px;line-height:1.8;font-size:18px}
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202611282047"></script>
-<script src="calendar.js?v=202611282047"></script>
-<script src="books.js?v=202611282047"></script>
-<script src="moral8-data.js?v=202611282047"></script>
+<script src="firebase-config.js?v=202611282050"></script>
+<script src="calendar.js?v=202611282050"></script>
+<script src="books.js?v=202611282050"></script>
+<script src="moral8-data.js?v=202611282050"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -81,9 +81,9 @@ if(!PREVIEW&&NUM&&!STUDENTS.includes(NUM)){LS.del('reading-num');NUM=null}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200)}
 function fmtTime(ts){if(!ts)return '';const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
 const P=a=>`lessons/${UNIT.id}/${a}`;
-/* 선생님이 '과목 활동'에서 숨긴 활동은 학생에게 안 보여요 (미리보기는 모두 보여요) */
+/* 선생님이 '과목 활동'에서 단원을 숨기면 학생에게 안 보여요 (미리보기는 보여요) */
 let OFF={},OFF_READY=false;
-const VIS=()=>PREVIEW?ACTS:ACTS.filter(a=>!OFF[a.id]);
+const VIS=()=>ACTS;
 const UNIT_OFF=()=>!PREVIEW&&OFF._unit;
 const actId=()=>{const h=(location.hash||'').replace(/^#(p-)?/,''),v=VIS();return v.some(a=>a.id===h)?h:(v[0]?v[0].id:null)};
 const draftKey=(a,j)=>`m8-draft-${a}-${NUM}-${j}`;
