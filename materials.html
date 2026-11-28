@@ -53,7 +53,7 @@
 </head>
 <body data-tab="materials" data-site="teacher">
 <script>window.TEACHER=true; /* 교사 전용 페이지 */</script>
-<script src="nav.js?v=202611282050"></script>
+<script src="nav.js?v=202611282055"></script>
 <div class="wrap">
   <div id="warn"></div>
   <div class="layout">
@@ -68,7 +68,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202611282050"></script>
+<script src="firebase-config.js?v=202611282055"></script>
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -76,7 +76,6 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');cl
 
 /* 활동 — 순서·색은 여기서 바꿔요 (코드, 아이콘, 이름, 연한 색, 진한 색) */
 const SUBJ=[
- ['morning','🌅','아침활동','#fff1d6','#d97706'],
  ['arcade','🎮','아케이드','#e5f6f6','#1f8f8f'],
  ['microbit','📡','마이크로비트','#e2eefb','#2f6db8'],
  ['minecraft','⛏️','마인크래프트','#e3f3e6','#2e9d5b']
@@ -85,8 +84,6 @@ const ETC=['etc','🗂️','기타','#efe9e1','#8a7d6c'];  /* 예전 과목에 �
 const SI={};SUBJ.forEach(s=>SI[s[0]]=s);SI.etc=ETC;
 /* 처음 등록할 때 넣어 둘 기본 자료 */
 const STARTER=[
- {s:'morning',unit:'아침독서',t:'아침독서 (학생 화면)',u:'https://purm33.github.io/2027/',n:'11/13~12/31 평일, 줄거리 읽고 생각 쓰기'},
- {s:'morning',unit:'아침독서',t:'아침독서 기록 보기',u:'https://purm33.github.io/2027/teacher.html',n:'날짜별·질문별 학생 답, 엑셀 내려받기'},
  {s:'arcade',unit:'코딩 도구',t:'메이크코드 아케이드',u:'https://arcade.makecode.com/',n:'컴퓨터에 명령하는 방법 알기 · 로봇청소기 미션'},
  {s:'microbit',unit:'코딩 도구',t:'마이크로비트 메이크코드',u:'https://makecode.microbit.org/',n:'라디오 활동: 비밀 신호, 감자 폭탄, 보물찾기'}
 ];
@@ -118,7 +115,7 @@ try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();auth=f
 if(!db) $('warn').innerHTML='<div class="notice err">⚠️ 서버에 연결되지 않았어요.</div>';
 
 let ITEMS={}, OWNER=null, USER=null, CUR=(location.hash||'').slice(1), Q='', EDIT=null, ADD=false, DEL=null;
-if(!SI[CUR])CUR='morning';
+if(!SI[CUR])CUR=SUBJ[0][0];
 const canEdit=()=>TEACHER&&USER&&OWNER&&USER.uid===OWNER;
 
 if(db){
@@ -128,10 +125,9 @@ if(db){
 if(auth) auth.onAuthStateChanged(u=>{USER=u;draw()});
 
 /* 예전 과목 코드로 들어간 자료는 알맞은 활동으로 옮겨 보여 줘요 */
-function cat(v){if(SUBJ.some(x=>x[0]===v.s))return v.s; const u=String(v.u||'').toLowerCase();
+function cat(v){if(v.s==='morning')return null; /* 없앤 아침활동 탭 자료는 보이지 않게 */ if(SUBJ.some(x=>x[0]===v.s))return v.s; const u=String(v.u||'').toLowerCase();
   if(u.includes('microbit'))return 'microbit'; if(u.includes('arcade.makecode'))return 'arcade';
-  if(u.includes('mcworld')||String(v.t||'').includes('마크')||String(v.t||'').includes('마인크래프트'))return 'minecraft';
-  if(v.s==='kor'&&String(v.unit||'').includes('아침'))return 'morning'; return 'etc'}
+  if(u.includes('mcworld')||String(v.t||'').includes('마크')||String(v.t||'').includes('마인크래프트'))return 'minecraft'; return 'etc'}
 function list(sub){return Object.entries(ITEMS).filter(([k,v])=>v&&cat(v)===sub).map(([k,v])=>({k,...v})).sort((a,b)=>(a.o||0)-(b.o||0))}
 function match(v){if(!Q)return true;const q=Q.toLowerCase();return [v.t,v.n,v.unit,v.u].some(x=>String(x||'').toLowerCase().includes(q))}
 
