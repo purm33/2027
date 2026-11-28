@@ -112,6 +112,16 @@
             }
           }
         }
+      },
+      "members": {
+        "$bid": {
+          "$g": {
+            "$num": {
+              ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open'",
+              ".validate": "$num.matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/) && (!newData.exists() || newData.val() === true)"
+            }
+          }
+        }
       }
     }
   }

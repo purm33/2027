@@ -1,11 +1,11 @@
 /* ================================================================
    함께 쓰기 — 학생(board.html)·교사(boards.html)가 함께 쓰는 부분
    파이어베이스 boards/ 아래:
-     meta/판id   {type:'wall'|'group', t:주제, d:설명, lay:'grid'|'free'|'cols', cols:[칸 이름], concl, showNum, state:'off'|'open'|'lock', ts}
+     meta/판id   {type:'wall'|'group', t:주제, d:설명, gn:모둠 수, lay:'grid'|'free'|'cols', cols:[칸 이름], concl, showNum, state:'off'|'open'|'lock', ts}
      cards/판id/카드id {n:번호, c:글, col:칸, clr:색, x, y, ts}     ← 전체 포스트잇판
      likes/판id/카드id/번호 = true · hidden/판id/카드id = true
      gtext/판id/모둠/칸 {n, c, ts} · claim/판id/모둠/칸 = 번호 · typing/판id/모둠/칸 = 번호   ← 모둠 토론판
-     groups/모둠 = [번호…] (모둠 편성) · tpl/틀id {name, cols}
+     members/판id/모둠/번호 = true (학생이 판마다 직접 고른 모둠) · tpl/틀id {name, cols}
    ================================================================ */
 const BOARD_TPL=[
   {id:'debate',name:'주장 · 근거 · 반론 · 결론',cols:['주장','근거','반론','결론']},
@@ -23,9 +23,9 @@ const bDate=ts=>{if(!ts)return '';const d=new Date(ts);return `${d.getFullYear()
 const STATE_TXT={off:'⏸ 준비 중',open:'🟢 열림',lock:'🔒 잠김'};
 /* 판에 들어갈 칸 목록 (모둠판은 결론 칸 포함) */
 function boardSlots(m){const L=(m.cols||[]).map((n,i)=>({k:String(i),n}));if(m.type==='group'&&m.concl)L.push({k:CONCL,n:'🤝 우리 모둠 결론',shared:true});return L}
-/* 모둠 수: 편성된 모둠 수(없으면 6) */
-function groupCount(groups){const k=Object.keys(groups||{}).map(Number).filter(Boolean);return k.length?Math.max(...k):6}
-function myGroup(groups,num){for(const g in (groups||{})){const L=groups[g]||[];if(L.map(String).includes(String(num)))return g}return null}
+/* 모둠 수 (판을 만들 때 정해요, 기본 6) · 모둠원 번호 목록 */
+const groupCount=m=>Math.min(10,Math.max(2,+((m||{}).gn)||6));
+const memberList=o=>Object.keys(o||{}).filter(k=>o[k]).sort((a,b)=>a-b);
 /* 자유 배치판의 새 카드 위치 */
 const randXY=()=>({x:Math.round(3+Math.random()*72),y:Math.round(3+Math.random()*60)});
 

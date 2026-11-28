@@ -43,13 +43,13 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 </style>
 </head>
 <body data-tab="boards" data-site="teacher">
-<script src="nav.js?v=202611282207"></script>
+<script src="nav.js?v=202611290335"></script>
 <div class="wrap">
   <div id="warn"></div>
   <div id="listView">
     <h1>🗒️ 함께 쓰기 관리</h1>
     <div class="muted">수업마다 새 판을 만들어 열고, 끝나면 잠가요. 지난 판은 아래 목록에 남아요.</div>
-    <div class="row"><button class="btn solid" id="newBtn">＋ 새 판 만들기</button><button class="btn" id="grpBtn">👥 모둠 편성</button></div>
+    <div class="row"><button class="btn solid" id="newBtn">＋ 새 판 만들기</button></div>
 
     <div class="card hidden" id="newCard">
       <h3>＋ 새 판 만들기</h3>
@@ -64,28 +64,21 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
       <div id="optGroup" class="hidden">
         <div class="row"><span class="lab">틀</span><select id="ntpl"></select><button class="btn" id="tplSave">이 칸으로 새 틀 저장</button><button class="btn hidden" id="tplDel">이 틀 지우기</button></div>
         <div class="row"><span class="lab">칸 이름</span><input type="text" class="wide" id="gcols" placeholder="쉼표로 나눠요"></div>
+        <div class="row"><span class="lab">모둠 수</span><select id="ngn"></select><span class="muted" style="font-size:14px">학생이 판에 들어와 직접 모둠을 골라요</span></div>
         <div class="row"><label class="chk"><input type="checkbox" id="nconcl" checked> 맨 아래에 <b>'우리 모둠 결론'</b> 칸 (모둠원 모두 함께 써요)</label></div>
       </div>
       <div class="row"><label class="chk"><input type="checkbox" id="nopen" checked> 만들자마자 학생에게 열기</label>
         <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="nCancel">취소</button><button class="btn solid" id="nMake">만들기</button></span></div>
     </div>
 
-    <div class="card hidden" id="grpCard">
-      <h3>👥 모둠 편성</h3>
-      <div class="muted" style="font-size:15px">모둠마다 번호를 쉼표로 적어요. 한 번 저장하면 모든 모둠 토론판에서 계속 써요. 편성에 없는 학생은 판에 들어올 때 모둠을 직접 골라요.</div>
-      <div class="row"><span class="lab">모둠 수</span><select id="gn"></select><button class="btn" id="fromSeats">🪑 자리바꾸기 모둠 가져오기</button></div>
-      <div class="grp" id="ginputs"></div>
-      <div class="row"><span class="muted" id="gmsg" style="font-size:15px"></span><span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="gClose">닫기</button><button class="btn solid" id="gSave">저장</button></span></div>
-    </div>
-
     <div class="card"><h3>📋 판 목록</h3><div class="blist" id="blist"></div>
-      <div class="row" style="margin-top:14px;border-top:2px dashed var(--line);padding-top:12px"><span class="muted" style="font-size:14px">학년이 끝나면 학생 기록을 한 번에 정리해요. (틀과 모둠 편성은 남아요)</span><button class="sbtn danger" id="wipe" style="margin-left:auto">🧹 모든 판 지우기</button></div></div>
+      <div class="row" style="margin-top:14px;border-top:2px dashed var(--line);padding-top:12px"><span class="muted" style="font-size:14px">학년이 끝나면 학생 기록을 한 번에 정리해요. (저장한 틀은 남아요)</span><button class="sbtn danger" id="wipe" style="margin-left:auto">🧹 모든 판 지우기</button></div></div>
   </div>
 
   <div id="boardView" class="hidden"></div>
 
   <div class="card" id="loginCard"><h3>🔐 선생님 로그인</h3>
-    <div class="muted" style="font-size:15px;margin-bottom:8px">판 만들기·열기·잠그기, 카드 숨기기, 모둠 편성은 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요.</div>
+    <div class="muted" style="font-size:15px;margin-bottom:8px">판 만들기·열기·잠그기, 카드 숨기기는 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요.</div>
     <div class="login" id="login"></div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -93,17 +86,17 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="firebase-config.js?v=202611282207"></script>
-<script src="calendar.js?v=202611282207"></script>
-<script src="books.js?v=202611282207"></script>
-<script src="board-core.js?v=202611282207"></script>
+<script src="firebase-config.js?v=202611290335"></script>
+<script src="calendar.js?v=202611290335"></script>
+<script src="books.js?v=202611290335"></script>
+<script src="board-core.js?v=202611290335"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
 let db=null,auth=null;try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();auth=firebase.auth()}catch(e){}
 if(!db)$('warn').innerHTML='<div class="notice err">⚠️ 파이어베이스에 연결하지 못했어요.</div>';
-let META={},GROUPS={},TPL={},COUNT={},OWNER=null,USER=null,SUB=[];
+let META={},TPL={},COUNT={},OWNER=null,USER=null,SUB=[];
 const isOwner=()=>USER&&OWNER&&USER.uid===OWNER;
 const need=()=>{if(isOwner())return true;toast('선생님 계정으로 로그인해야 해요 (맨 아래)');return false};
 function unsub(){SUB.forEach(([r,f])=>r.off('value',f));SUB=[]}
@@ -134,40 +127,16 @@ const splitCols=s=>String(s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean
 $('tplSave').onclick=async()=>{if(!need())return;const cols=splitCols($('gcols').value);if(cols.length<2){toast('칸을 두 개 이상 적어 주세요');return}
   const r=db.ref('boards/tpl').push();await r.set({name:cols.join(' · '),cols});fillTpl('u-'+r.key);toast('새 틀을 저장했어요 ⭐')};
 twice($('tplDel'),'정말 지울까요?',async()=>{if(!need())return;const t=allTpl().find(x=>x.id===$('ntpl').value);if(t&&t.key){await db.ref('boards/tpl/'+t.key).remove();fillTpl();toast('틀을 지웠어요')}});
-$('newBtn').onclick=()=>{$('newCard').classList.toggle('hidden');$('grpCard').classList.add('hidden');fillTpl();$('nt').focus()};
+$('ngn').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('');
+$('newBtn').onclick=()=>{$('newCard').classList.toggle('hidden');fillTpl();$('nt').focus()};
 $('nCancel').onclick=()=>$('newCard').classList.add('hidden');
 $('nMake').onclick=async()=>{
   if(!need())return;const t=$('nt').value.trim();if(!t){toast('주제를 적어 주세요');return}
   const m={type:NT,t,d:$('nd').value.trim(),state:$('nopen').checked?'open':'off',ts:firebase.database.ServerValue.TIMESTAMP};
   if(NT==='wall'){m.lay=NL;m.showNum=$('nnum').checked;if(NL==='cols'){m.cols=splitCols($('ncols').value);if(m.cols.length<2){toast('칸 이름을 두 개 이상 적어 주세요');return}}}
-  else{m.cols=splitCols($('gcols').value);m.concl=$('nconcl').checked;if(!m.cols.length){toast('칸 이름을 적어 주세요');return}}
+  else{m.cols=splitCols($('gcols').value);m.concl=$('nconcl').checked;m.gn=+$('ngn').value;if(!m.cols.length){toast('칸 이름을 적어 주세요');return}}
   try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';toast(m.state==='open'?'판을 만들고 학생에게 열었어요 🟢':'판을 만들었어요 (준비 중)');location.hash='b-'+r.key}
   catch(e){toast('만들지 못했어요. 로그인과 데이터베이스 규칙을 확인해 주세요')}
-};
-
-/* ---------- 모둠 편성 ---------- */
-$('gn').innerHTML=[3,4,5,6,7,8].map(n=>`<option>${n}</option>`).join('');
-function drawGrpInputs(src){const n=+$('gn').value;$('ginputs').innerHTML=Array.from({length:n},(_,i)=>`<label>${i+1}모둠 <input type="text" data-g="${i+1}" value="${bEsc(((src||GROUPS)[i+1]||[]).join(', '))}"></label>`).join('')}
-$('gn').onchange=()=>drawGrpInputs(readGrp());
-function readGrp(){const o={};$('ginputs').querySelectorAll('input').forEach(i=>{o[i.dataset.g]=String(i.value).split(/[,\s]+/).filter(Boolean)});return o}
-$('grpBtn').onclick=()=>{$('grpCard').classList.toggle('hidden');$('newCard').classList.add('hidden');$('gn').value=String(groupCount(GROUPS));drawGrpInputs();$('gmsg').textContent=''};
-$('gClose').onclick=()=>$('grpCard').classList.add('hidden');
-/* 이 컴퓨터의 자리바꾸기(모둠 모드) 마지막 결과를 가져와요 */
-$('fromSeats').onclick=()=>{
-  let S=null;try{S=JSON.parse(LS.get('seats-v1')||'null')}catch(e){}
-  const c=S&&S.cur&&S.cur.group;if(!c||!c.A||!c.A.some(Boolean)){toast('이 컴퓨터의 자리바꾸기에 모둠 자리 결과가 없어요');return}
-  const G=S.groups||6,N=c.A.length,b=Math.floor(N/G),x=N%G,st=Math.min(3,G-1);
-  const sizes=Array.from({length:G},(_,g)=>b+(((g-st+G)%G)<x?1:0));const o={};let i=0;
-  sizes.forEach((n,g)=>{o[g+1]=c.A.slice(i,i+n).filter(Boolean).map(String);i+=n});
-  $('gn').value=String(Math.min(8,Math.max(3,G)));drawGrpInputs(o);$('gmsg').textContent='자리바꾸기 모둠을 가져왔어요. 확인하고 저장을 눌러 주세요.';
-};
-$('gSave').onclick=async()=>{
-  if(!need())return;const o=readGrp(),seen={},bad=[],dup=[];
-  for(const g in o)o[g]=o[g].filter(n=>{if(!STUDENTS.includes(n)){bad.push(n);return false}if(seen[n]){dup.push(n);return false}seen[n]=1;return true});
-  try{await db.ref('boards/groups').set(o);toast('모둠 편성을 저장했어요 👥');
-    const miss=STUDENTS.filter(n=>!seen[n]);
-    $('gmsg').innerHTML=[bad.length?`우리 반이 아닌 번호는 뺐어요: ${bad.join(', ')}`:'',dup.length?`두 번 적힌 번호는 한 번만 넣었어요: ${dup.join(', ')}`:'',miss.length?`편성에 없는 번호: ${miss.join(', ')} (판에서 직접 골라요)`:'모든 학생이 편성되었어요 ✅'].filter(Boolean).join('<br>')}
-  catch(e){toast('저장하지 못했어요')}
 };
 
 /* ---------- 판 목록 ---------- */
@@ -187,9 +156,9 @@ function drawList(){
 }
 async function setState(id,s){if(!need())return;try{await db.ref(`boards/meta/${id}/state`).set(s);toast({off:'판을 학생 화면에서 내렸어요',open:'학생에게 열었어요 🟢',lock:'잠갔어요. 이제 읽기만 돼요 🔒'}[s])}catch(e){toast('바꾸지 못했어요')}}
 async function copyBoard(id){if(!need())return;const m=Object.assign({},META[id]);m.t=m.t+' (복사)';m.state='off';m.ts=firebase.database.ServerValue.TIMESTAMP;const r=db.ref('boards/meta').push();await r.set(m);toast('내용은 비우고 판을 복사했어요. 주제를 고쳐 쓰고 열어 주세요.');location.hash='b-'+r.key}
-async function delBoard(id){if(!need())return;const up={};['meta','cards','likes','hidden','gtext','claim','typing'].forEach(p=>up[`${p}/${id}`]=null);
+async function delBoard(id){if(!need())return;const up={};['meta','cards','likes','hidden','gtext','claim','typing','members'].forEach(p=>up[`${p}/${id}`]=null);
   try{await db.ref('boards').update(up);toast('판을 삭제했어요');if(location.hash==='#b-'+id)location.hash=''}catch(e){toast('삭제하지 못했어요')}}
-twice($('wipe'),'정말 모두 지울까요? 한 번 더!',async()=>{if(!need())return;const up={};['meta','cards','likes','hidden','gtext','claim','typing'].forEach(p=>up[p]=null);try{await db.ref('boards').update(up);toast('모든 판을 지웠어요 🧹')}catch(e){toast('지우지 못했어요')}});
+twice($('wipe'),'정말 모두 지울까요? 한 번 더!',async()=>{if(!need())return;const up={};['meta','cards','likes','hidden','gtext','claim','typing','members'].forEach(p=>up[p]=null);try{await db.ref('boards').update(up);toast('모든 판을 지웠어요 🧹')}catch(e){toast('지우지 못했어요')}});
 
 /* 목록에 보여 줄 카드 수 */
 function watchCounts(){
@@ -201,9 +170,9 @@ function watchCounts(){
 async function excel(id){
   const m=META[id];if(!m)return;const wb=XLSX.utils.book_new();
   if(m.type==='group'){
-    const [T,C]=await Promise.all([db.ref(`boards/gtext/${id}`).get(),db.ref(`boards/claim/${id}`).get()]).then(r=>r.map(s=>s.val()||{}));
+    const [T,C,M]=await Promise.all([db.ref(`boards/gtext/${id}`).get(),db.ref(`boards/claim/${id}`).get(),db.ref(`boards/members/${id}`).get()]).then(r=>r.map(s=>s.val()||{}));
     const slots=boardSlots(m),rows=[['모둠','모둠원',...slots.map(s=>s.n.replace(/^🤝 /,'')+' (맡은 번호)'),...slots.map(s=>s.n.replace(/^🤝 /,''))]];
-    for(let g=1;g<=groupCount(GROUPS);g++){const t=T[g]||{},c=C[g]||{};rows.push([g+'모둠',(GROUPS[g]||[]).join(', '),...slots.map(s=>s.shared?'모두':(c[s.k]||'')),...slots.map(s=>(t[s.k]||{}).c||'')])}
+    for(let g=1;g<=groupCount(m);g++){const t=T[g]||{},c=C[g]||{};rows.push([g+'모둠',memberList(M[g]).join(', '),...slots.map(s=>s.shared?'모두':(c[s.k]||'')),...slots.map(s=>(t[s.k]||{}).c||'')])}
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'모둠 토론');
   }else{
     const [Cd,Lk,Hd]=await Promise.all([db.ref(`boards/cards/${id}`).get(),db.ref(`boards/likes/${id}`).get(),db.ref(`boards/hidden/${id}`).get()]).then(r=>r.map(s=>s.val()||{}));
@@ -236,20 +205,15 @@ function drawWall(id){
   listen(`boards/cards/${id}`,v=>{C=v;draw()});listen(`boards/likes/${id}`,v=>{L=v;draw()});listen(`boards/hidden/${id}`,v=>{H=v;draw()});
 }
 function drawGroups(id){
-  const m=META[id];let T={},C={},Y={};
-  $('boardView').innerHTML=head(id)+`<div class="row"><button class="btn" id="auto">🎲 역할 자동 배정</button><button class="btn" id="clr">맡은 칸 모두 풀기</button>
-    <span class="muted" style="font-size:14px">자동 배정은 모둠 편성 순서대로 빈 칸을 채워요. 모둠 편성은 판 목록 화면의 '👥 모둠 편성'에서 해요.</span></div><div class="ggrid" id="gg"></div>`;
+  const m=META[id];let T={},C={},Y={},M={};
+  $('boardView').innerHTML=head(id)+`<div class="row"><button class="btn" id="clr">맡은 칸 모두 풀기</button><button class="btn" id="clrM">모둠 고르기 처음부터</button>
+    <span class="muted" style="font-size:14px">학생들이 판에 들어와 직접 모둠(${groupCount(m)}개)을 고르고, 모둠 안에서 맡을 칸을 골라요.</span></div><div class="ggrid" id="gg"></div>`;
   bindHead(id);
-  const draw=()=>{const g=$('gg');if(!g)return;g.innerHTML=Array.from({length:groupCount(GROUPS)},(_,i)=>String(i+1)).map(k=>groupHTML(META[id],k,(GROUPS[k]||[]),T[k],C[k],Y[k],{edit:false,compact:true})).join('')};
-  listen(`boards/gtext/${id}`,v=>{T=v;draw()});listen(`boards/claim/${id}`,v=>{C=v;draw()});listen(`boards/typing/${id}`,v=>{Y=v;draw()});
-  $('auto').onclick=async()=>{if(!need())return;const slots=boardSlots(m).filter(s=>!s.shared),up={};let n=0;
-    for(let g=1;g<=groupCount(GROUPS);g++){const mem=(GROUPS[g]||[]).map(String),cl=C[g]||{},used=new Set(Object.values(cl).map(String));
-      const free=mem.filter(x=>!used.has(x));slots.forEach(s=>{if(!cl[s.k]&&free.length){up[`${g}/${s.k}`]=free.shift();n++}})}
-    if(!n){toast(Object.keys(GROUPS).length?'채울 빈 칸이 없어요':'먼저 모둠 편성을 저장해 주세요');return}
-    try{await db.ref(`boards/claim/${id}`).update(up);toast(`역할 ${n}개를 배정했어요 🎲`)}catch(e){toast('배정하지 못했어요')}};
+  const draw=()=>{const g=$('gg');if(!g)return;g.innerHTML=Array.from({length:groupCount(META[id])},(_,i)=>String(i+1)).map(k=>groupHTML(META[id],k,memberList(M[k]),T[k],C[k],Y[k],{edit:false,compact:true})).join('')};
+  listen(`boards/gtext/${id}`,v=>{T=v;draw()});listen(`boards/claim/${id}`,v=>{C=v;draw()});listen(`boards/typing/${id}`,v=>{Y=v;draw()});listen(`boards/members/${id}`,v=>{M=v;draw()});
   twice($('clr'),'정말 모두 풀까요?',async()=>{if(!need())return;try{await db.ref(`boards/claim/${id}`).remove();toast('맡은 칸을 모두 풀었어요')}catch(e){toast('풀지 못했어요')}});
+  twice($('clrM'),'모둠원 목록을 비울까요?',async()=>{if(!need())return;try{await db.ref('boards').update({[`members/${id}`]:null,[`claim/${id}`]:null});toast('모둠원 목록과 맡은 칸을 비웠어요. 학생들이 다시 들어오면 모둠을 다시 골라요.')}catch(e){toast('비우지 못했어요')}});
 }
-
 function route(force){
   const m=(location.hash||'').match(/^#b-([\w-]+)$/),id=m&&META[m[1]]?m[1]:null;
   const key=id?id+':'+META[id].state+':'+BIG:'list';
@@ -262,7 +226,6 @@ function route(force){
 window.addEventListener('hashchange',()=>route());
 if(db){
   db.ref('boards/meta').on('value',s=>{META=s.val()||{};if(VIEW==='list'){SHOWN=null}route();if(VIEW==='list')drawList()},()=>{$('warn').innerHTML='<div class="notice err">⚠️ 판을 불러오지 못했어요. 파이어베이스 데이터베이스 규칙에 boards 항목을 넣었는지 확인해 주세요.</div>'});
-  db.ref('boards/groups').on('value',s=>{GROUPS=s.val()||{}},()=>{});
   db.ref('boards/tpl').on('value',s=>{TPL=s.val()||{};if(!$('newCard').classList.contains('hidden'))fillTpl()},()=>{});
   db.ref('materials/owner').on('value',s=>{OWNER=s.val();drawLogin()},()=>{});
   watchCounts();

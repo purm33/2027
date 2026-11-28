@@ -33,15 +33,15 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 </style>
 </head>
 <body data-tab="board" data-site="student">
-<script src="nav.js?v=202611282207"></script>
+<script src="nav.js?v=202611290335"></script>
 <div class="wrap"><div id="warn"></div><div id="app"></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202611282207"></script>
-<script src="calendar.js?v=202611282207"></script>
-<script src="books.js?v=202611282207"></script>
-<script src="board-core.js?v=202611282207"></script>
+<script src="firebase-config.js?v=202611290335"></script>
+<script src="calendar.js?v=202611290335"></script>
+<script src="books.js?v=202611290335"></script>
+<script src="board-core.js?v=202611290335"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -49,7 +49,7 @@ function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');cl
 let db=null;try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database()}catch(e){}
 if(!db)$('warn').innerHTML='<div class="notice err">⚠️ 서버에 연결되지 않았어요. 선생님께 알려 주세요.</div>';
 let NUM=LS.get('reading-num'); if(NUM&&!STUDENTS.includes(NUM)){LS.del('reading-num');NUM=null}
-let META={},GROUPS={},SUB=[];   /* SUB: 지금 판에서 듣고 있는 것들 */
+let META={},SUB=[];   /* SUB: 지금 판에서 듣고 있는 것들 */
 const bid=()=>{const m=(location.hash||'').match(/^#b-([\w-]+)$/);return m&&META[m[1]]&&META[m[1]].state!=='off'?m[1]:null};
 function unsub(){SUB.forEach(([r,f])=>r.off('value',f));SUB=[]}
 function listen(path,cb){const r=db.ref(path),f=r.on('value',s=>cb(s.val()||{}),()=>{});SUB.push([r,f])}
@@ -137,32 +137,46 @@ function dragable(el,id){
 
 /* ---------- 모둠 토론판 ---------- */
 let GT={text:{},claim:{},typing:{}},SAVE={},TYP={};
-function pickedGroup(id){return myGroup(GROUPS,NUM)||LS.get('board-g-'+id)}
+/* 모둠은 판마다 학생이 직접 골라요 (매주 모둠이 바뀌어도 그대로 쓸 수 있게) */
+function pickedGroup(id){const g=LS.get('board-g-'+id);return g&&+g>=1&&+g<=groupCount(META[id])?g:null}
+async function leaveGroup(id,g){
+  const up={};up[`members/${id}/${g}/${NUM}`]=null;
+  const c=(await db.ref(`boards/claim/${id}/${g}`).get()).val()||{};
+  for(const k in c)if(String(c[k])===String(NUM))up[`claim/${id}/${g}/${k}`]=null;   /* 맡았던 칸도 풀어요 */
+  try{await db.ref('boards').update(up)}catch(e){}
+}
 function drawGroup(id){
   const m=META[id];unsub();
   const g=pickedGroup(id);
   if(m.state==='lock')return drawGroupAll(id);
   if(!g){
     $('app').innerHTML=topbar(true)+`<div class="card" style="margin-top:12px"><h2 style="font-family:Jua;font-weight:400;margin-top:0">👥 ${bEsc(m.t)}</h2>
-      <div style="font-size:18px">우리 모둠을 골라요.</div><div class="gpick">${Array.from({length:groupCount(GROUPS)},(_,i)=>`<button data-g="${i+1}">${i+1}모둠</button>`).join('')}</div></div>`;
-    bindTop();$('app').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{LS.set('board-g-'+id,b.dataset.g);drawGroup(id)});return}
-  GT={text:{},claim:{},typing:{}};
-  const fixed=!!myGroup(GROUPS,NUM);
+      <div style="font-size:18px">이번 토론에서 우리 모둠을 골라요.</div><div class="gpick" id="gpick"></div></div>`;
+    bindTop();
+    listen(`boards/members/${id}`,M=>{const box=$('gpick');if(!box)return;
+      box.innerHTML=Array.from({length:groupCount(m)},(_,i)=>{const L=memberList(M[i+1]);return `<button data-g="${i+1}">${i+1}모둠<div style="font-size:14px;color:var(--muted)">${L.length?L.join(', ')+'번':'아직 없음'}</div></button>`}).join('');
+      box.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const k=b.dataset.g;
+        try{await db.ref(`boards/members/${id}/${k}/${NUM}`).set(true)}catch(e){toast('지금은 들어갈 수 없어요');return}
+        LS.set('board-g-'+id,k);drawGroup(id)})});
+    return}
+  GT={text:{},claim:{},typing:{},mem:{}};
+  db.ref(`boards/members/${id}/${g}/${NUM}`).set(true).catch(()=>{});   /* 다른 기기에서 골랐어도 모둠원으로 보여요 */
   $('app').innerHTML=topbar(true)+`<div class="bhead" style="margin-top:12px"><div><h2>👥 ${bEsc(m.t)}</h2>${m.d?`<div class="muted" style="margin-top:4px;white-space:pre-wrap">${bEsc(m.d)}</div>`:''}</div>
-     <span class="st">${STATE_TXT[m.state]}</span>${fixed?'':'<button class="btn" id="regrp" style="margin-left:auto">모둠 다시 고르기</button>'}</div>
+     <span class="st">${STATE_TXT[m.state]}</span><button class="btn" id="regrp" style="margin-left:auto">모둠 다시 고르기</button></div>
     <div class="muted" style="font-size:15px;margin-bottom:10px">✍️ 맡을 칸에서 <b>'제가 쓸게요'</b>를 누르고 써요. 쓰는 대로 모둠 친구들 화면에 바로 보여요.${boardSlots(m).some(s=>s.shared)?' 맨 아래 결론 칸은 모둠원 모두 함께 써요.':''}</div>
     <div id="gwrap"></div>`;
-  bindTop();if($('regrp'))$('regrp').onclick=()=>{LS.del('board-g-'+id);drawGroup(id)};
+  bindTop();$('regrp').onclick=async()=>{await leaveGroup(id,g);LS.del('board-g-'+id);drawGroup(id)};
   const draw=()=>renderGroup(id,g);
   listen(`boards/gtext/${id}/${g}`,v=>{GT.text=v;draw()});
   listen(`boards/claim/${id}/${g}`,v=>{GT.claim=v;draw()});
   listen(`boards/typing/${id}/${g}`,v=>{GT.typing=v;draw()});
+  listen(`boards/members/${id}/${g}`,v=>{GT.mem=v;draw()});
 }
 function renderGroup(id,g){
   const m=META[id],box=$('gwrap');if(!box)return;
   /* 쓰고 있던 칸은 그대로 두고 나머지만 새로 그려요 */
   const a=document.activeElement,fk=a&&a.dataset&&a.dataset.ta,fv=fk?a.value:null,ss=fk?a.selectionStart:0,se=fk?a.selectionEnd:0;
-  const mem=(GROUPS[g]||[]).map(String);
+  const mem=memberList(GT.mem);
   const hasSlot=Object.entries(GT.claim||{}).some(([k,v])=>String(v)===String(NUM));
   box.innerHTML=groupHTML(m,g,mem,GT.text,GT.claim,GT.typing,{me:NUM,edit:m.state==='open',member:true,hasSlot});
   if(fk){const t=box.querySelector(`[data-ta="${fk}"]`);if(t){t.value=fv;t.focus();t.setSelectionRange(ss,se)}}
@@ -182,8 +196,8 @@ function drawGroupAll(id){
   $('app').innerHTML=topbar(true)+`<div class="bhead" style="margin-top:12px"><h2>👥 ${bEsc(m.t)}</h2><span class="st">${STATE_TXT[m.state]}</span></div>
     <div class="notice">🔒 판이 잠겼어요. 다른 모둠은 어떻게 생각했는지 살펴봐요.</div><div id="gall"></div>`;
   bindTop();
-  let T={},C={};const draw=()=>{const n=groupCount(GROUPS);$('gall').innerHTML=Array.from({length:n},(_,i)=>String(i+1)).filter(g=>T[g]||C[g]).map(g=>groupHTML(m,g,[],T[g],C[g],{},{me:NUM,edit:false,compact:true})).join('')||'<div class="muted">아직 쓴 모둠이 없어요.</div>'};
-  listen(`boards/gtext/${id}`,v=>{T=v;draw()});listen(`boards/claim/${id}`,v=>{C=v;draw()});
+  let T={},C={},M={};const draw=()=>{const n=groupCount(m);$('gall').innerHTML=Array.from({length:n},(_,i)=>String(i+1)).filter(g=>T[g]||C[g]).map(g=>groupHTML(m,g,memberList(M[g]),T[g],C[g],{},{me:NUM,edit:false,compact:true})).join('')||'<div class="muted">아직 쓴 모둠이 없어요.</div>'};
+  listen(`boards/gtext/${id}`,v=>{T=v;draw()});listen(`boards/claim/${id}`,v=>{C=v;draw()});listen(`boards/members/${id}`,v=>{M=v;draw()});
 }
 
 /* ---------- 이동 ---------- */
@@ -197,20 +211,14 @@ function route(){
   window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);
-let READY=0,GOT={m:0,g:0};
-const firstRoute=()=>{if(!READY&&GOT.m&&GOT.g){READY=1;route()}};   /* 판 목록과 모둠 편성을 모두 받은 뒤 처음 그려요 */
+let READY=0;
 if(db){
-  db.ref('boards/groups').on('value',s=>{const before=JSON.stringify(GROUPS);GROUPS=s.val()||{};GOT.g=1;
-    if(!READY)return firstRoute();
-    const id=bid();if(id&&META[id].type==='group'&&before!==JSON.stringify(GROUPS))route();   /* 모둠 편성이 바뀌면 다시 그려요 */
-  },()=>{GOT.g=1;firstRoute()});
-  db.ref('boards/meta').on('value',s=>{META=s.val()||{};GOT.m=1;
-    if(!READY)return firstRoute();
+  db.ref('boards/meta').on('value',s=>{META=s.val()||{};
+    if(!READY){READY=1;return route()}
     const id=bid(),key=id?id+':'+META[id].state:null;
     if(!id||key!==SHOWN)route();           /* 판이 열리고·잠기고·닫히면 화면을 바꿔요 */
     else if(META[id].type==='wall'&&W.redraw)W.redraw();
   },()=>{$('warn').innerHTML='<div class="notice err">⚠️ 판을 불러오지 못했어요.</div>'});
-  setTimeout(()=>{if(!READY){READY=1;route()}},4000);
 }else route();
 </script>
 </body>
