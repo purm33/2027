@@ -1,10 +1,10 @@
 /* 공통 탭 — <body data-site="student|teacher" data-tab="..."> 에 맞춰 위쪽에 탭을 그려요
-   학생 사이트: 아침독서 · 과목별 학습 / 교사 사이트: 홈 · 아침독서 · 과목 활동 · 자료실 · 자리바꾸기 */
+   학생 사이트: 아침독서 · 과목별 학습 · 함께 쓰기 / 교사 사이트: 홈 · 아침독서 · 과목 활동 · 함께 쓰기 · 자료실 · 자리바꾸기 */
 (function(){
   const site=document.body.dataset.site==='teacher'?'teacher':'student';
   const SITES={
-    student:{logo:'🏫',name:'우리 반',home:'index.html',tabs:[['reading','📚','아침독서','index.html'],['study','📖','과목별 학습','study.html']]},
-    teacher:{logo:'🏫',name:'우리 반 · 선생님',home:'home.html',tabs:[['home','🏠','홈','home.html'],['records','📚','아침독서','teacher.html'],['lessons','📝','과목 활동','lessons.html'],['materials','📂','자료실','materials.html'],['seats','🪑','자리바꾸기','seats.html']]}
+    student:{logo:'🏫',name:'우리 반',home:'index.html',tabs:[['reading','📚','아침독서','index.html'],['study','📖','과목별 학습','study.html'],['board','🗒️','함께 쓰기','board.html']]},
+    teacher:{logo:'🏫',name:'우리 반 · 선생님',home:'home.html',tabs:[['home','🏠','홈','home.html'],['records','📚','아침독서','teacher.html'],['lessons','📝','과목 활동','lessons.html'],['boards','🗒️','함께 쓰기','boards.html'],['materials','📂','자료실','materials.html'],['seats','🪑','자리바꾸기','seats.html']]}
   };
   const S=SITES[site], cur=document.body.dataset.tab||'';
   const css=`

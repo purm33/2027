@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>함께 쓰기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--accent:#f0743a;--soft:#ffe9dc}
+.wrap{max-width:1240px}
+h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
+.who{font-family:'Jua';font-size:17px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 12px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-top:14px}
+.bitem{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px 20px;box-shadow:0 4px 0 var(--line);transition:transform .15s}
+.bitem:hover{transform:translateY(-3px)}
+.bitem .k{font-family:'Jua';font-size:15px;border-radius:999px;padding:2px 10px;color:#fff;display:inline-block}
+.bitem .t{font-family:'Jua';font-size:24px;line-height:1.3;margin:8px 0 4px}
+.bitem .s{font-size:15px;color:var(--muted)}
+.login{text-align:center;max-width:420px;margin:30px auto}
+.login .big{font-family:'Jua';font-size:28px}
+.login input{font-size:26px;width:140px;text-align:center;border:2px solid var(--line);border-radius:14px;padding:8px;margin:12px 0;font-family:'Jua'}
+.composer{display:none;margin-bottom:14px}
+.composer.on{display:block}
+.crow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.crow select{font-family:'Jua';font-size:16px;border:2px solid var(--line);border-radius:10px;padding:4px 8px}
+.gpick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.gpick button{font-family:'Jua';font-size:22px;border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 18px}
+.empty{text-align:center;padding:40px 10px;color:var(--muted)}
+.empty .big{font-size:56px}
+</style>
+</head>
+<body data-tab="board" data-site="student">
+<script src="nav.js?v=202611282207"></script>
+<div class="wrap"><div id="warn"></div><div id="app"></div></div>
+<div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js?v=202611282207"></script>
+<script src="calendar.js?v=202611282207"></script>
+<script src="books.js?v=202611282207"></script>
+<script src="board-core.js?v=202611282207"></script>
+<script>
+const $=id=>document.getElementById(id);
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200)}
+let db=null;try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database()}catch(e){}
+if(!db)$('warn').innerHTML='<div class="notice err">⚠️ 서버에 연결되지 않았어요. 선생님께 알려 주세요.</div>';
+let NUM=LS.get('reading-num'); if(NUM&&!STUDENTS.includes(NUM)){LS.del('reading-num');NUM=null}
+let META={},GROUPS={},SUB=[];   /* SUB: 지금 판에서 듣고 있는 것들 */
+const bid=()=>{const m=(location.hash||'').match(/^#b-([\w-]+)$/);return m&&META[m[1]]&&META[m[1]].state!=='off'?m[1]:null};
+function unsub(){SUB.forEach(([r,f])=>r.off('value',f));SUB=[]}
+function listen(path,cb){const r=db.ref(path),f=r.on('value',s=>cb(s.val()||{}),()=>{});SUB.push([r,f])}
+
+/* ---------- 번호 ---------- */
+function login(){
+  $('app').innerHTML=`<div class="card login"><div style="font-size:54px">🗒️</div><div class="big">함께 쓰기</div>
+    <div class="muted">내 번호를 입력하세요 <span style="font-size:15px">(${STUDENT_LABEL})</span></div>
+    <input type="number" id="numIn" inputmode="numeric" placeholder="번호"><div><button class="btn solid" id="go">들어가기</button></div><div id="lerr" style="color:var(--bad)"></div></div>`;
+  const go=()=>{const v=String(parseInt($('numIn').value,10));if(!STUDENTS.includes(v)){$('lerr').textContent=`우리 반 번호가 아니에요. (${STUDENT_LABEL})`;return}NUM=v;LS.set('reading-num',NUM);route()};
+  $('go').onclick=go;$('numIn').onkeydown=e=>{if(e.key==='Enter')go()};$('numIn').focus();
+}
+const topbar=back=>`<div class="top">${back?'<a class="btn" href="#" style="text-decoration:none">← 판 목록</a>':'<h1>🗒️ 함께 쓰기</h1>'}<div class="r"><span class="who">${NUM}번</span><button class="btn" id="chg">번호 바꾸기</button></div></div>`;
+function bindTop(){$('chg').onclick=()=>{LS.del('reading-num');NUM=null;unsub();login()}}
+
+/* ---------- 판 목록 ---------- */
+function drawList(){
+  unsub();
+  const L=Object.entries(META).filter(([k,m])=>m&&m.state&&m.state!=='off').sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
+  $('app').innerHTML=topbar(false)+`<div class="muted">선생님이 열어 준 판에 들어가 생각을 함께 써요.</div>`
+    +(L.length?`<div class="blist">${L.map(([k,m])=>`<a class="bitem" href="#b-${k}"><span class="k" style="background:${m.type==='group'?'#2f6db8':'#f0743a'}">${m.type==='group'?'👥 모둠 토론판':'📌 포스트잇판'}</span>
+      <div class="t">${bEsc(m.t)}</div><div class="s">${STATE_TXT[m.state]} · ${bDate(m.ts)}</div></a>`).join('')}</div>`
+    :`<div class="card empty"><div class="big">🌙</div><div style="font-family:Jua;font-size:22px">지금은 열려 있는 판이 없어요</div><div style="margin-top:6px">선생님이 판을 열어 주시면 여기에 나와요.</div></div>`);
+  bindTop();
+}
+
+/* ---------- 전체 포스트잇판 ---------- */
+let W={cards:{},likes:{},hidden:{}},CLR=0,EDIT=null,DRAG=null;
+function drawWall(id){
+  const m=META[id];unsub();W={cards:{},likes:{},hidden:{}};EDIT=null;
+  const open=m.state==='open';
+  $('app').innerHTML=topbar(true)+`<div class="bhead" style="margin-top:12px"><div><h2>📌 ${bEsc(m.t)}</h2>${m.d?`<div class="muted" style="margin-top:4px;white-space:pre-wrap">${bEsc(m.d)}</div>`:''}</div>
+     <span class="st">${STATE_TXT[m.state]}</span>${open?'<button class="btn solid" id="add" style="margin-left:auto">＋ 내 생각 붙이기</button>':''}</div>
+    ${open?'':'<div class="notice">🔒 판이 잠겼어요. 이제는 읽기만 할 수 있어요.</div>'}
+    <div class="card composer" id="comp"><h3 id="ctitle" style="margin-top:0">✏️ 내 생각 붙이기</h3>
+      <textarea id="ctext" maxlength="${B_MAX}" placeholder="생각을 짧게 써요 (${B_MAX}자까지)"></textarea>
+      <div class="crow"><span class="clrs" id="clrs">${CARD_CLR.map((c,i)=>`<button data-c="${i}" style="background:${c}"></button>`).join('')}</span>
+        ${m.lay==='cols'?`<select id="ccol">${(m.cols||[]).map((c,i)=>`<option value="${i}">${bEsc(c)}</option>`).join('')}</select>`:''}
+        <span class="muted" id="ccnt" style="font-size:14px"></span>
+        <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="ccancel">취소</button><button class="btn solid" id="csend">붙이기</button></span></div></div>
+    <div class="muted" style="font-size:14px;margin-bottom:8px">👍 친구 카드에 공감할 수 있어요. ${m.showNum?'카드에 번호가 보여요.':'카드에 이름과 번호는 보이지 않아요.'}${m.lay==='free'?' 내 카드는 끌어서 옮길 수 있어요.':''}</div>
+    <div id="wall"></div>`;
+  bindTop();
+  const paint=()=>{$('clrs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.c===CLR))};paint();
+  $('clrs').querySelectorAll('button').forEach(b=>b.onclick=()=>{CLR=+b.dataset.c;paint()});
+  const cnt=()=>{$('ccnt').textContent=`${$('ctext').value.length}/${B_MAX}`};$('ctext').oninput=cnt;
+  const openComp=(eid)=>{EDIT=eid||null;const v=eid?W.cards[eid]:null;$('ctitle').textContent=eid?'✏️ 내 카드 고치기':'✏️ 내 생각 붙이기';$('csend').textContent=eid?'고치기':'붙이기';
+    $('ctext').value=v?v.c:'';if(v)CLR=v.clr||0;paint();if($('ccol'))$('ccol').value=v?(v.col||0):0;cnt();$('comp').classList.add('on');$('ctext').focus()};
+  if($('add'))$('add').onclick=()=>openComp(null);
+  $('ccancel').onclick=()=>{$('comp').classList.remove('on');EDIT=null};
+  $('csend').onclick=async()=>{
+    const c=$('ctext').value.trim();if(!c){toast('생각을 먼저 써 주세요');return}
+    if(META[id].state!=='open'){toast('판이 잠겨서 붙일 수 없어요');return}
+    const col=$('ccol')?+$('ccol').value:0;
+    try{
+      if(EDIT){const v=W.cards[EDIT];await db.ref(`boards/cards/${id}/${EDIT}`).set(Object.assign({},v,{c,clr:CLR,col}))}
+      else{const xy=randXY();await db.ref(`boards/cards/${id}`).push({n:NUM,c,clr:CLR,col,x:xy.x,y:xy.y,ts:firebase.database.ServerValue.TIMESTAMP})}
+      toast(EDIT?'고쳤어요':'붙였어요! 📌');$('comp').classList.remove('on');EDIT=null;
+    }catch(e){toast('붙이지 못했어요. 다시 해 주세요')}
+  };
+  const draw=()=>{if(DRAG)return;$('wall').innerHTML=wallHTML(META[id],W.cards,W.likes,W.hidden,{me:NUM,showNum:!!META[id].showNum,canEdit:META[id].state==='open',canLike:META[id].state==='open'});bindWall(id)};
+  listen(`boards/cards/${id}`,v=>{W.cards=v;draw()});
+  listen(`boards/likes/${id}`,v=>{W.likes=v;draw()});
+  listen(`boards/hidden/${id}`,v=>{W.hidden=v;draw()});
+  W.redraw=draw;W.openComp=openComp;
+}
+function bindWall(id){
+  const w=$('wall');
+  w.querySelectorAll('[data-like]').forEach(b=>b.onclick=async()=>{const k=b.dataset.like,on=!!((W.likes[k]||{})[NUM]);try{await db.ref(`boards/likes/${id}/${k}/${NUM}`).set(on?null:true)}catch(e){toast('지금은 공감할 수 없어요')}});
+  w.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>W.openComp(b.dataset.edit));
+  w.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='지울까요?';setTimeout(()=>{b.dataset.sure='';b.textContent='🗑️'},2500);return}
+    try{await db.ref(`boards/cards/${id}/${b.dataset.del}`).remove();await db.ref(`boards/likes/${id}/${b.dataset.del}`).remove().catch(()=>{});toast('지웠어요')}catch(e){toast('지우지 못했어요')}});
+  if(META[id].lay==='free'&&META[id].state==='open')w.querySelectorAll('.pcard.free.mine').forEach(el=>dragable(el,id));
+}
+/* 자유 배치판: 내 카드 끌어 옮기기 */
+function dragable(el,id){
+  el.onpointerdown=e=>{if(e.target.closest('button'))return;const box=el.parentElement.getBoundingClientRect(),r=el.getBoundingClientRect();
+    DRAG={k:el.dataset.id,dx:e.clientX-r.left,dy:e.clientY-r.top,box};el.setPointerCapture(e.pointerId);el.style.zIndex=5;el.style.cursor='grabbing'};
+  el.onpointermove=e=>{if(!DRAG||DRAG.k!==el.dataset.id)return;const b=DRAG.box;
+    const x=Math.max(0,Math.min(100-23000/b.width,(e.clientX-b.left-DRAG.dx)/b.width*100)),y=Math.max(0,Math.min(95,(e.clientY-b.top-DRAG.dy)/b.height*100));
+    el.style.left=x+'%';el.style.top=y+'%';DRAG.x=x;DRAG.y=y};
+  el.onpointerup=async()=>{if(!DRAG)return;const d=DRAG;DRAG=null;el.style.zIndex='';el.style.cursor='';
+    if(d.x!=null){const v=W.cards[d.k];try{await db.ref(`boards/cards/${id}/${d.k}`).set(Object.assign({},v,{x:Math.round(d.x*10)/10,y:Math.round(d.y*10)/10}))}catch(e){}}W.redraw()};
+}
+
+/* ---------- 모둠 토론판 ---------- */
+let GT={text:{},claim:{},typing:{}},SAVE={},TYP={};
+function pickedGroup(id){return myGroup(GROUPS,NUM)||LS.get('board-g-'+id)}
+function drawGroup(id){
+  const m=META[id];unsub();
+  const g=pickedGroup(id);
+  if(m.state==='lock')return drawGroupAll(id);
+  if(!g){
+    $('app').innerHTML=topbar(true)+`<div class="card" style="margin-top:12px"><h2 style="font-family:Jua;font-weight:400;margin-top:0">👥 ${bEsc(m.t)}</h2>
+      <div style="font-size:18px">우리 모둠을 골라요.</div><div class="gpick">${Array.from({length:groupCount(GROUPS)},(_,i)=>`<button data-g="${i+1}">${i+1}모둠</button>`).join('')}</div></div>`;
+    bindTop();$('app').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{LS.set('board-g-'+id,b.dataset.g);drawGroup(id)});return}
+  GT={text:{},claim:{},typing:{}};
+  const fixed=!!myGroup(GROUPS,NUM);
+  $('app').innerHTML=topbar(true)+`<div class="bhead" style="margin-top:12px"><div><h2>👥 ${bEsc(m.t)}</h2>${m.d?`<div class="muted" style="margin-top:4px;white-space:pre-wrap">${bEsc(m.d)}</div>`:''}</div>
+     <span class="st">${STATE_TXT[m.state]}</span>${fixed?'':'<button class="btn" id="regrp" style="margin-left:auto">모둠 다시 고르기</button>'}</div>
+    <div class="muted" style="font-size:15px;margin-bottom:10px">✍️ 맡을 칸에서 <b>'제가 쓸게요'</b>를 누르고 써요. 쓰는 대로 모둠 친구들 화면에 바로 보여요.${boardSlots(m).some(s=>s.shared)?' 맨 아래 결론 칸은 모둠원 모두 함께 써요.':''}</div>
+    <div id="gwrap"></div>`;
+  bindTop();if($('regrp'))$('regrp').onclick=()=>{LS.del('board-g-'+id);drawGroup(id)};
+  const draw=()=>renderGroup(id,g);
+  listen(`boards/gtext/${id}/${g}`,v=>{GT.text=v;draw()});
+  listen(`boards/claim/${id}/${g}`,v=>{GT.claim=v;draw()});
+  listen(`boards/typing/${id}/${g}`,v=>{GT.typing=v;draw()});
+}
+function renderGroup(id,g){
+  const m=META[id],box=$('gwrap');if(!box)return;
+  /* 쓰고 있던 칸은 그대로 두고 나머지만 새로 그려요 */
+  const a=document.activeElement,fk=a&&a.dataset&&a.dataset.ta,fv=fk?a.value:null,ss=fk?a.selectionStart:0,se=fk?a.selectionEnd:0;
+  const mem=(GROUPS[g]||[]).map(String);
+  const hasSlot=Object.entries(GT.claim||{}).some(([k,v])=>String(v)===String(NUM));
+  box.innerHTML=groupHTML(m,g,mem,GT.text,GT.claim,GT.typing,{me:NUM,edit:m.state==='open',member:true,hasSlot});
+  if(fk){const t=box.querySelector(`[data-ta="${fk}"]`);if(t){t.value=fv;t.focus();t.setSelectionRange(ss,se)}}
+  box.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{try{await db.ref(`boards/claim/${id}/${g}/${b.dataset.claim}`).set(NUM);toast('이 칸을 맡았어요 ✍️')}catch(e){toast('다른 친구가 먼저 맡았어요')}});
+  box.querySelectorAll('[data-unclaim]').forEach(b=>b.onclick=async()=>{try{await db.ref(`boards/claim/${id}/${g}/${b.dataset.unclaim}`).remove()}catch(e){}});
+  box.querySelectorAll('[data-ta]').forEach(t=>{const k=t.dataset.ta;
+    t.oninput=()=>{
+      clearTimeout(SAVE[k]);SAVE[k]=setTimeout(()=>db.ref(`boards/gtext/${id}/${g}/${k}`).set({n:NUM,c:t.value.slice(0,500),ts:firebase.database.ServerValue.TIMESTAMP}).catch(()=>toast('저장하지 못했어요')),500);
+      const tr=db.ref(`boards/typing/${id}/${g}/${k}`);
+      if(!TYP[k]){tr.set(NUM).catch(()=>{});try{tr.onDisconnect().remove()}catch(e){}}
+      clearTimeout(TYP[k]);TYP[k]=setTimeout(()=>{TYP[k]=null;tr.remove().catch(()=>{})},2500);
+    }});
+}
+/* 잠긴 판: 모든 모둠 결과 보기 */
+function drawGroupAll(id){
+  const m=META[id];unsub();
+  $('app').innerHTML=topbar(true)+`<div class="bhead" style="margin-top:12px"><h2>👥 ${bEsc(m.t)}</h2><span class="st">${STATE_TXT[m.state]}</span></div>
+    <div class="notice">🔒 판이 잠겼어요. 다른 모둠은 어떻게 생각했는지 살펴봐요.</div><div id="gall"></div>`;
+  bindTop();
+  let T={},C={};const draw=()=>{const n=groupCount(GROUPS);$('gall').innerHTML=Array.from({length:n},(_,i)=>String(i+1)).filter(g=>T[g]||C[g]).map(g=>groupHTML(m,g,[],T[g],C[g],{},{me:NUM,edit:false,compact:true})).join('')||'<div class="muted">아직 쓴 모둠이 없어요.</div>'};
+  listen(`boards/gtext/${id}`,v=>{T=v;draw()});listen(`boards/claim/${id}`,v=>{C=v;draw()});
+}
+
+/* ---------- 이동 ---------- */
+let SHOWN=null;
+function route(){
+  if(!NUM){unsub();login();return}
+  const id=bid();
+  if(!id){SHOWN=null;drawList();return}
+  SHOWN=id+':'+META[id].state;
+  if(META[id].type==='group')drawGroup(id);else drawWall(id);
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+let READY=0,GOT={m:0,g:0};
+const firstRoute=()=>{if(!READY&&GOT.m&&GOT.g){READY=1;route()}};   /* 판 목록과 모둠 편성을 모두 받은 뒤 처음 그려요 */
+if(db){
+  db.ref('boards/groups').on('value',s=>{const before=JSON.stringify(GROUPS);GROUPS=s.val()||{};GOT.g=1;
+    if(!READY)return firstRoute();
+    const id=bid();if(id&&META[id].type==='group'&&before!==JSON.stringify(GROUPS))route();   /* 모둠 편성이 바뀌면 다시 그려요 */
+  },()=>{GOT.g=1;firstRoute()});
+  db.ref('boards/meta').on('value',s=>{META=s.val()||{};GOT.m=1;
+    if(!READY)return firstRoute();
+    const id=bid(),key=id?id+':'+META[id].state:null;
+    if(!id||key!==SHOWN)route();           /* 판이 열리고·잠기고·닫히면 화면을 바꿔요 */
+    else if(META[id].type==='wall'&&W.redraw)W.redraw();
+  },()=>{$('warn').innerHTML='<div class="notice err">⚠️ 판을 불러오지 못했어요.</div>'});
+  setTimeout(()=>{if(!READY){READY=1;route()}},4000);
+}else route();
+</script>
+</body>
+</html>

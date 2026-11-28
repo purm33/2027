@@ -61,6 +61,58 @@
           ".validate": "!newData.exists() || newData.val() === true"
         }
       }
+    },
+    "boards": {
+      ".read": true,
+      ".write": "auth != null && auth.uid === root.child('materials/owner').val()",
+      "cards": {
+        "$bid": {
+          "$cid": {
+            ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open' && (!data.exists() || !newData.exists() || data.child('n').val() === newData.child('n').val())",
+            ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/) && newData.child('c').isString() && newData.child('c').val().length <= 300)"
+          }
+        }
+      },
+      "likes": {
+        "$bid": {
+          "$cid": {
+            "$num": {
+              ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open'",
+              ".validate": "$num.matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/) && (!newData.exists() || newData.val() === true)"
+            }
+          }
+        }
+      },
+      "gtext": {
+        "$bid": {
+          "$g": {
+            "$slot": {
+              ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open'",
+              ".validate": "!newData.exists() || (newData.child('c').isString() && newData.child('c').val().length <= 500 && newData.child('n').isString())"
+            }
+          }
+        }
+      },
+      "claim": {
+        "$bid": {
+          "$g": {
+            "$slot": {
+              ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open' && (!data.exists() || !newData.exists() || data.val() === newData.val())",
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/))"
+            }
+          }
+        }
+      },
+      "typing": {
+        "$bid": {
+          "$g": {
+            "$slot": {
+              ".write": "true",
+              ".validate": "!newData.exists() || newData.isString()"
+            }
+          }
+        }
+      }
     }
   }
 }
