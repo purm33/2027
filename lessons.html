@@ -11,7 +11,17 @@
 .wrap{max-width:1180px}
 h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
-select{font-family:'Jua';font-size:18px;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff;max-width:100%}
+.utitle{font-family:'Jua';font-size:22px}
+.utitle .u{font-size:15px;border-radius:999px;padding:2px 12px;color:#fff;margin-right:6px;vertical-align:2px}
+.unit .cnt{float:right;font-family:'Jua';font-size:15px;color:var(--muted)}
+.unit.off{opacity:.55;border-style:dashed}
+.vt{font-family:'Jua';font-size:15px;border:2px solid var(--ok);color:var(--ok);background:#fff;border-radius:999px;padding:3px 12px;margin-top:10px;margin-left:8px}
+.vt.off{border-color:var(--bad);color:var(--bad)}
+.vt:disabled{opacity:.6;cursor:not-allowed}
+.act.off{border-style:dashed;text-decoration:line-through;opacity:.7}
+.act.on.off{text-decoration:line-through}
+.visbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin:4px 0 8px;font-size:15px}
+.visbar b{font-family:'Jua';font-weight:400;font-size:17px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
 .act{font-family:'Jua';font-size:15px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;color:var(--muted)}
 .act.on{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -35,24 +45,31 @@ select{font-family:'Jua';font-size:18px;border:2px solid var(--line);border-radi
 </style>
 </head>
 <body data-tab="lessons" data-site="teacher">
-<script src="nav.js?v=202611282041"></script>
+<script src="nav.js?v=202611282047"></script>
 <div class="wrap">
   <h1>📝 과목 활동 기록</h1>
-  <div class="muted">학생들이 과목별 학습에서 제출한 답을 활동별로 봐요. 실시간으로 반영돼요.</div>
+  <div class="muted" id="sub">과목을 고르고 단원을 누르면 학생들이 제출한 답을 활동별로 봐요.</div>
   <div id="warn"></div>
+  <div id="subjView"><div class="stabs" id="tabs"></div><div id="ulist"></div></div>
+  <div id="unitView" style="display:none">
   <div class="bar">
-    <select id="unit"><option value="moral8">도덕 · 8단원 우리들의 인공지능 로봇 이야기</option></select>
+    <button class="btn" id="backS">← 과목 목록</button>
+    <span class="utitle" id="utitle"></span>
+  </div>
+  <div class="bar">
     <a class="btn" id="pv" target="_blank" style="text-decoration:none">👀 학생 화면 미리보기 ↗</a>
     <button class="btn" id="xlsOne">⬇ 이 활동 엑셀</button>
     <button class="btn" id="xlsAll">⬇ 단원 전체 엑셀</button>
     <span class="muted" id="live" style="font-size:14px"></span>
   </div>
+  <div class="visbar" id="visbar"></div>
   <div class="acts" id="acts"></div>
   <div class="card"><div class="stat"><div><div class="muted" style="font-size:14px">제출</div><div class="big" id="cnt">0/0</div></div>
     <div style="flex:1;min-width:220px"><div class="muted" style="font-size:14px;margin-bottom:4px">아직 안 낸 번호</div><div class="miss" id="miss"></div></div></div></div>
   <div class="card"><div class="qtabs" id="qtabs"></div><div class="qtext" id="qtext"></div><div id="list"></div></div>
-  <div class="card"><h3>🙈 숨기기</h3>
-    <div class="muted" style="font-size:15px;margin-bottom:8px">부적절한 답은 '숨기기'를 누르면 학생들의 '친구들의 생각'에서 빠져요. 쓴 학생 본인에게는 그대로 보여요. 숨기기는 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요.</div>
+  </div>
+  <div class="card"><h3>🔐 선생님 로그인</h3>
+    <div class="muted" style="font-size:15px;margin-bottom:8px">단원·활동을 학생에게 <b>보이기/숨기기</b>, 부적절한 답 <b>숨기기</b>는 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요. (부적절한 답을 숨기면 '친구들의 생각'에서 빠지고, 쓴 학생 본인에게는 그대로 보여요.)</div>
     <div class="login" id="login"></div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -60,10 +77,11 @@ select{font-family:'Jua';font-size:18px;border:2px solid var(--line);border-radi
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="firebase-config.js?v=202611282041"></script>
-<script src="calendar.js?v=202611282041"></script>
-<script src="books.js?v=202611282041"></script>
-<script src="moral8-data.js?v=202611282041"></script>
+<script src="firebase-config.js?v=202611282047"></script>
+<script src="calendar.js?v=202611282047"></script>
+<script src="books.js?v=202611282047"></script>
+<script src="subjects.js?v=202611282047"></script>
+<script src="moral8-data.js?v=202611282047"></script>
 <script>
 const $=id=>document.getElementById(id);
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
@@ -71,12 +89,49 @@ function tm(ts){if(!ts)return '';const d=new Date(ts);return `${d.getMonth()+1}/
 let db=null,auth=null;
 try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();auth=firebase.auth()}catch(e){}
 if(!db)$('warn').innerHTML='<div class="notice err">⚠️ 파이어베이스에 연결하지 못했어요.</div>';
-let DATA={},HID={},OWNER=null,USER=null,ACT=(location.hash.slice(1)&&ALL_ACTS.some(a=>a.id===location.hash.slice(1)))?location.hash.slice(1):ALL_ACTS[0].id,Q=0;
+let DATA={},HID={},OFF={},OFFALL={},OWNER=null,USER=null,ACT=ALL_ACTS[0].id,Q=0;
+/* 주소: #과목id → 과목 목록, #u-단원id 또는 #u-단원id/활동id → 활동 기록 */
+const UNIT_SUBJ=SUBJ.find(s=>s.units.some(u=>u.id===UNIT.id)), UNIT_INFO=UNIT_SUBJ.units.find(u=>u.id===UNIT.id);
+function parseHash(){
+  const h=location.hash.slice(1);
+  const m=h.match(/^u-([\w-]+)(?:\/([\w-]+))?$/);
+  if(m&&m[1]===UNIT.id){if(m[2]&&ALL_ACTS.some(a=>a.id===m[2]))ACT=m[2];return 'unit'}
+  if(ALL_ACTS.some(a=>a.id===h)){ACT=h;return 'unit'}   /* 예전 주소(#l1)도 열리게 */
+  return 'subj';
+}
+let VIEW=parseHash();
+function curSubj(){const h=location.hash.slice(1);return SUBJ.find(s=>s.id===h)||UNIT_SUBJ}
+function drawSubj(){
+  const S=curSubj();
+  $('tabs').innerHTML=SUBJ.map(s=>`<button class="stab ${s===S?'on':''}" data-id="${s.id}" style="${s===S?`background:${s.c}`:''}"><span class="c" style="background:${s===S?'#fff':s.c}"></span>${s.n}</button>`).join('');
+  $('tabs').querySelectorAll('.stab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
+  $('ulist').innerHTML=S.units.length?`<div class="units">${S.units.map(u=>{
+      const n=u.id===UNIT.id?Object.values(DATA).reduce((t,a)=>t+Object.keys(a||{}).filter(k=>STUDENTS.includes(k)).length,0):0;
+      const off=!!(OFFALL[u.id]&&OFFALL[u.id]._unit);
+      return `<a class="unit ${off?'off':''}" href="#u-${u.id}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><span class="cnt">제출 ${n}건</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">활동 기록 보기 →</span><button class="vt ${off?'off':''}" data-u="${u.id}" ${isOwner()?'':'disabled title="선생님 계정으로 로그인해야 해요"'}>${off?'🙈 학생에게 숨김':'👁 학생에게 보임'}</button></a>`}).join('')}</div>`
+    :`<div class="card empty"><div class="big">🌱</div><div style="font-family:Jua;font-size:22px">${esc(S.n)} 활동은 아직 없어요</div><div style="margin-top:6px">새 단원을 만들면 여기에 나와요.</div></div>`;
+  $('ulist').querySelectorAll('.vt').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const u=b.dataset.u;setOff(u,'_unit',!(OFFALL[u]&&OFFALL[u]._unit))});
+}
+async function setOff(unit,key,off){
+  if(!isOwner()){toast('선생님 계정으로 로그인해야 바꿀 수 있어요');return}
+  const ref=db.ref(`lessons_off/${unit}/${key}`);
+  try{if(off)await ref.set(true);else await ref.remove();toast(off?'학생 화면에서 숨겼어요 🙈':'학생 화면에 보이게 했어요 👁')}
+  catch(e){toast('바꾸지 못했어요. 데이터베이스 규칙에 lessons_off가 있는지 확인해 주세요')}
+}
+function show(){
+  VIEW=parseHash();
+  $('subjView').style.display=VIEW==='subj'?'':'none';
+  $('unitView').style.display=VIEW==='unit'?'':'none';
+  $('sub').textContent=VIEW==='subj'?'과목을 고르고 단원을 누르면 학생들이 제출한 답을 활동별로 봐요.':'활동을 눌러 학생들의 답을 봐요. 실시간으로 반영돼요.';
+  if(VIEW==='subj')drawSubj();else draw();
+}
+window.addEventListener('hashchange',show);
 const isOwner=()=>USER&&OWNER&&USER.uid===OWNER;
 if(db){
   db.ref(`lessons/${UNIT.id}`).on('value',s=>{DATA=s.val()||{};$('live').textContent='● 실시간 반영 중';draw()},
     ()=>{$('warn').innerHTML='<div class="notice err">⚠️ 기록을 불러오지 못했어요. 파이어베이스 데이터베이스 규칙에 lessons 항목을 넣었는지 확인해 주세요.</div>'});
   db.ref(`lessons_hidden/${UNIT.id}`).on('value',s=>{HID=s.val()||{};draw()},()=>{});
+  db.ref('lessons_off').on('value',s=>{OFFALL=s.val()||{};OFF=OFFALL[UNIT.id]||{};draw()},()=>{});
   db.ref('materials/owner').on('value',s=>{OWNER=s.val();drawLogin();draw()},()=>{});
 }
 if(auth)auth.onAuthStateChanged(u=>{USER=u;drawLogin();draw()});
@@ -88,9 +143,21 @@ function drawLogin(){
 }
 function act(){return ALL_ACTS.find(a=>a.id===ACT)}
 function draw(){
+  if(VIEW!=='unit'){if(VIEW==='subj')drawSubj();return}
+  $('utitle').innerHTML=`<span class="u" style="background:${UNIT_SUBJ.c}">${esc(UNIT_SUBJ.n)} ${esc(UNIT_INFO.u)}</span>${esc(UNIT_INFO.t)}`;
   const A=act(),d=DATA[ACT]||{},h=HID[ACT]||{};
-  $('acts').innerHTML=ALL_ACTS.map(a=>{const n=Object.keys(DATA[a.id]||{}).filter(k=>STUDENTS.includes(k)).length;return `<button class="act ${a.id===ACT?'on':''}" data-id="${a.id}">${esc(a.name)}<span class="k">${n}명</span></button>`}).join('');
-  $('acts').querySelectorAll('.act').forEach(b=>b.onclick=()=>{ACT=b.dataset.id;Q=0;history.replaceState(null,'','#'+ACT);draw()});
+  $('acts').innerHTML=ALL_ACTS.map(a=>{const n=Object.keys(DATA[a.id]||{}).filter(k=>STUDENTS.includes(k)).length;return `<button class="act ${a.id===ACT?'on':''} ${OFF[a.id]?'off':''}" data-id="${a.id}">${OFF[a.id]?'🙈 ':''}${esc(a.name)}<span class="k">${n}명</span></button>`}).join('');
+  const aoff=!!OFF[ACT],uoff=!!OFF._unit,dis=isOwner()?'':'disabled title="선생님 계정으로 로그인해야 해요"';
+  $('visbar').innerHTML=`<span>학생 화면에서 —</span>
+    <span>이 단원 <b>${uoff?'🙈 숨김':'👁 보임'}</b> <button class="vt ${uoff?'off':''}" id="vU" style="margin-top:0" ${dis}>${uoff?'보이게 하기':'숨기기'}</button></span>
+    <span>이 활동 <b>${aoff?'🙈 숨김':'👁 보임'}</b> <button class="vt ${aoff?'off':''}" id="vA" style="margin-top:0" ${dis}>${aoff?'보이게 하기':'숨기기'}</button></span>
+    <button class="vt" id="vOnly" style="margin-top:0" ${dis}>이 활동만 보이기</button>
+    <button class="vt" id="vAll" style="margin-top:0" ${dis}>모두 보이기</button>`;
+  $('vU').onclick=()=>setOff(UNIT.id,'_unit',!uoff);
+  $('vA').onclick=()=>setOff(UNIT.id,ACT,!aoff);
+  $('vOnly').onclick=async()=>{if(!isOwner()){toast('선생님 계정으로 로그인해야 바꿀 수 있어요');return}const up={};ACTS.forEach(a=>up[a.id]=a.id===ACT?null:true);up._unit=null;try{await db.ref(`lessons_off/${UNIT.id}`).update(up);toast('학생에게 이 활동만 보여요')}catch(e){toast('바꾸지 못했어요')}};
+  $('vAll').onclick=async()=>{if(!isOwner()){toast('선생님 계정으로 로그인해야 바꿀 수 있어요');return}try{await db.ref(`lessons_off/${UNIT.id}`).remove();toast('모든 활동이 학생에게 보여요')}catch(e){toast('바꾸지 못했어요')}};
+  $('acts').querySelectorAll('.act').forEach(b=>b.onclick=()=>{ACT=b.dataset.id;Q=0;history.replaceState(null,'','#u-'+UNIT.id+'/'+ACT);draw()});
   $('pv').href='moral8.html#p-'+ACT;
   const got=STUDENTS.filter(n=>d[n]&&d[n].a);
   $('cnt').textContent=`${got.length}/${STUDENTS.length}`;
@@ -116,6 +183,8 @@ function sheetFor(A){
 const safe=s=>s.replace(/[\\\/\?\*\[\]:]/g,'').slice(0,31);
 $('xlsOne').onclick=()=>{const A=act(),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheetFor(A),safe(A.name));XLSX.writeFile(wb,`도덕8단원_${safe(A.name)}.xlsx`)};
 $('xlsAll').onclick=()=>{const wb=XLSX.utils.book_new();ALL_ACTS.forEach((A,i)=>XLSX.utils.book_append_sheet(wb,sheetFor(A),safe(`${i+1} ${A.name}`)));XLSX.writeFile(wb,'도덕8단원_전체.xlsx')};
+$('backS').onclick=()=>{location.hash=UNIT_SUBJ.id};
+show();
 </script>
 </body>
 </html>

@@ -52,7 +52,7 @@ textarea.ans{min-height:110px;line-height:1.8;font-size:18px}
 </style>
 </head>
 <body data-tab="study" data-site="student">
-<script src="nav.js?v=202611282041"></script>
+<script src="nav.js?v=202611282047"></script>
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast"></div>
 <svg width="0" height="0" style="position:absolute"><defs><symbol id="robo" viewBox="0 0 160 170">
@@ -65,10 +65,10 @@ textarea.ans{min-height:110px;line-height:1.8;font-size:18px}
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202611282041"></script>
-<script src="calendar.js?v=202611282041"></script>
-<script src="books.js?v=202611282041"></script>
-<script src="moral8-data.js?v=202611282041"></script>
+<script src="firebase-config.js?v=202611282047"></script>
+<script src="calendar.js?v=202611282047"></script>
+<script src="books.js?v=202611282047"></script>
+<script src="moral8-data.js?v=202611282047"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -81,7 +81,11 @@ if(!PREVIEW&&NUM&&!STUDENTS.includes(NUM)){LS.del('reading-num');NUM=null}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200)}
 function fmtTime(ts){if(!ts)return '';const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
 const P=a=>`lessons/${UNIT.id}/${a}`;
-const actId=()=>{const h=(location.hash||'').replace(/^#(p-)?/,'');return ACTS.map(a=>a.id).includes(h)?h:'book'};
+/* 선생님이 '과목 활동'에서 숨긴 활동은 학생에게 안 보여요 (미리보기는 모두 보여요) */
+let OFF={},OFF_READY=false;
+const VIS=()=>PREVIEW?ACTS:ACTS.filter(a=>!OFF[a.id]);
+const UNIT_OFF=()=>!PREVIEW&&OFF._unit;
+const actId=()=>{const h=(location.hash||'').replace(/^#(p-)?/,''),v=VIS();return v.some(a=>a.id===h)?h:(v[0]?v[0].id:null)};
 const draftKey=(a,j)=>`m8-draft-${a}-${NUM}-${j}`;
 
 /* 내 제출 현황 (탭에 ✓ 표시) */
@@ -106,7 +110,7 @@ function shell(){
 }
 function drawTabs(){
   const cur=actId(),pre=PREVIEW?'p-':'';
-  $('atabs').innerHTML=ACTS.map(a=>`<button class="atab ${a.id===cur?'on':''}" data-h="${pre}${a.id}">${a.icon} ${esc(a.tab)}${MINE[a.id]?'<span class="dot">✓</span>':''}</button>`).join('');
+  $('atabs').innerHTML=VIS().map(a=>`<button class="atab ${a.id===cur?'on':''}" data-h="${pre}${a.id}">${a.icon} ${esc(a.tab)}${MINE[a.id]?'<span class="dot">✓</span>':''}</button>`).join('');
   $('atabs').querySelectorAll('.atab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.h});
 }
 
@@ -169,10 +173,22 @@ function drawF(){
 function route(){
   if(FR.off){FR.off();FR.off=null;FR.act=null}
   const id=actId();drawTabs();
+  if(UNIT_OFF()||!id){$('body').innerHTML='<div class="card" style="text-align:center;padding:40px 10px"><div style="font-size:56px">🌙</div><div style="font-family:Jua;font-size:24px">지금은 열려 있는 활동이 없어요</div><div class="muted" style="margin-top:6px">선생님이 활동을 열어 주시면 여기에 나와요.</div></div>';window.scrollTo(0,0);return}
   showAct(ACTS.find(a=>a.id===id));
   window.scrollTo(0,0);
 }
-if(NUM){shell();route()}else login();
+function start(){if(NUM){shell();route()}else login()}
+if(db){
+  let first=true;
+  db.ref(`lessons_off/${UNIT.id}`).on('value',s=>{
+    const before=JSON.stringify(OFF);OFF=s.val()||{};
+    if(first){first=false;start();return}
+    if(!NUM||!$('atabs')||before===JSON.stringify(OFF))return;
+    const h=(location.hash||'').replace(/^#(p-)?/,'');
+    if(UNIT_OFF()||!VIS().some(a=>a.id===h))route();else drawTabs();   /* 지금 보는 활동이 숨겨지면 화면을 바꿔요 */
+  },()=>{if(first){first=false;start()}});
+  setTimeout(()=>{if(first){first=false;start()}},3000);
+}else start();
 window.addEventListener('hashchange',()=>{if(NUM)route()});
 </script>
 </body>

@@ -52,6 +52,15 @@
           }
         }
       }
+    },
+    "lessons_off": {
+      ".read": true,
+      "$unit": {
+        "$key": {
+          ".write": "auth != null && auth.uid === root.child('materials/owner').val()",
+          ".validate": "!newData.exists() || newData.val() === true"
+        }
+      }
     }
   }
 }
