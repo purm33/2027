@@ -15,7 +15,7 @@
 ## 아침독서
 2026년 11월 13일 ~ 12월 31일 평일, 하루 한 권씩 줄거리를 읽고 생각 질문 3개에 답해요. 책·질문: `books.js`, 고사성어: `idioms.js`
 
-## 파이어베이스 (`morning-activities` 프로젝트, 설정값은 `firebase-config.js`)
+## 파이어베이스 (`class-2027` 프로젝트 — 2027학년도 전용, 설정값은 `firebase-config.js`)
 - 아침독서 `reading/날짜/번호`, 보너스 영상 `reading_video/날짜`, 자료실 `materials`
 - 과목 활동 `lessons/단원/활동/번호`, 숨김 `lessons_hidden/단원/활동/번호`
 - `database.rules.json`을 파이어베이스 콘솔 → Realtime Database → 규칙에 통째로 붙여 넣고 게시
