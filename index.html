@@ -50,6 +50,7 @@ textarea.ans{min-height:130px;line-height:1.8;font-size:19px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="calendar.js"></script>
 <script src="books.js"></script>
 <script src="idioms.js"></script>
 <script>
@@ -58,7 +59,7 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 let db=null;
 try{ if(window.FIREBASE_CONFIG){firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();} }catch(e){console.log(e)}
 
-/* 날짜: 오늘(서울). 교사 미리보기는 주소 끝에 #p20261113 */
+/* 날짜: 오늘(서울). 교사 미리보기는 주소 끝에 #p20270302 */
 function pickDate(){
   const m=(location.hash||'').match(/^#[dp](\d{4})(\d{2})(\d{2})$/);
   if(m){const k=`${m[1]}-${m[2]}-${m[3]}`;if(SCHED[k])return k}
@@ -113,15 +114,15 @@ async function main(){
   if(PREVIEW){$('pv').onclick=()=>{if(i>0)location.hash='#p'+DATES[i-1].replace(/-/g,'')};$('nx').onclick=()=>{if(i<DATES.length-1)location.hash='#p'+DATES[i+1].replace(/-/g,'')};}
   else $('chg').onclick=()=>{LS.del('reading-num');NUM=null;login()};
   if(!b){
-    const isXmas=DATE==='2026-12-25';
-    $('body').innerHTML=`<div class="card holiday"><div class="big">${isXmas?'🎄':'☕'}</div><h2 style="font-family:Jua;font-weight:400">${isXmas?'성탄절 · 쉬는 날':'오늘은 아침독서이 없는 날이에요'}</h2><div class="muted">아침독서은 12월 31일까지 평일마다 해요.</div></div>`;
+    const isXmas=/-12-25$/.test(DATE), why=HOLIDAYS[DATE]||OFF_DAYS[DATE]||'';
+    $('body').innerHTML=`<div class="card holiday"><div class="big">${isXmas?'🎄':'☕'}</div><h2 style="font-family:Jua;font-weight:400">${isXmas?'성탄절 · 쉬는 날':why?esc(why)+' · 쉬는 날':'오늘은 아침독서가 없는 날이에요'}</h2><div class="muted">아침독서는 학기 중 평일마다 해요. (1학기 ${nice(TERM_DAYS[0][0])}~${nice(TERM_DAYS[0].at(-1))}, 2학기 ${nice(TERM_DAYS[1][0])}~${nice(TERM_DAYS[1].at(-1))})</div></div>`;
     return;
   }
   bindTimer();
   $('body').innerHTML=`${idiomCardHTML(DATE)}
    <div class="card">
      <div class="book"><div class="cover">${b.e}</div>
-       <div><div class="t">${esc(b.t)}</div><div class="a">${esc(b.a)} 지음</div><div class="i">${esc(b.i)}</div></div></div>
+       <div><div class="t">${esc(b.t)}</div><div class="a">${esc(byline(b))}</div><div class="i">${esc(b.i)}</div></div></div>
      <div class="plot"><span class="step">① 줄거리 읽기 · 약 4분</span>${b.s.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
    </div>
    <div class="card"><h3>💭 ② 생각 쓰기 · 약 6분</h3>
