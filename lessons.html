@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>과목 활동 기록 (교사)</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--accent:#3d6fb8;--soft:#e3ecf8}
+.wrap{max-width:1180px}
+h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+select{font-family:'Jua';font-size:18px;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff;max-width:100%}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
+.act{font-family:'Jua';font-size:15px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;color:var(--muted)}
+.act.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.act .k{font-size:13px;opacity:.85;margin-left:4px}
+.stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.big{font-family:'Jua';font-size:34px;color:var(--accent)}
+.miss{display:flex;gap:6px;flex-wrap:wrap}
+.miss span{background:#fde4e1;color:var(--bad);border-radius:999px;padding:1px 10px;font-family:'Jua';font-size:15px}
+.qtabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.qt{font-family:'Jua';font-size:15px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;color:var(--muted)}
+.qt.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.qtext{background:var(--soft);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:17px;white-space:pre-wrap}
+.ans{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:start;border-bottom:1px solid var(--line);padding:10px 0}
+.ans .n{font-family:'Jua';font-size:20px;text-align:center;background:#fff;border:2px solid var(--line);border-radius:12px;padding:2px 0}
+.ans .t{white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.7}
+.ans .m{font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}
+.ans.hid .t{opacity:.4;text-decoration:line-through}
+.hb{font-size:13px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:2px 10px;margin-top:4px;font-family:'Jua'}
+.hb.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.login{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}
+</style>
+</head>
+<body data-tab="lessons" data-site="teacher">
+<script src="nav.js"></script>
+<div class="wrap">
+  <h1>📝 과목 활동 기록</h1>
+  <div class="muted">학생들이 과목별 학습에서 제출한 답을 활동별로 봐요. 실시간으로 반영돼요.</div>
+  <div id="warn"></div>
+  <div class="bar">
+    <select id="unit"><option value="moral8">도덕 · 8단원 우리들의 인공지능 로봇 이야기</option></select>
+    <a class="btn" id="pv" target="_blank" style="text-decoration:none">👀 학생 화면 미리보기 ↗</a>
+    <button class="btn" id="xlsOne">⬇ 이 활동 엑셀</button>
+    <button class="btn" id="xlsAll">⬇ 단원 전체 엑셀</button>
+    <span class="muted" id="live" style="font-size:14px"></span>
+  </div>
+  <div class="acts" id="acts"></div>
+  <div class="card"><div class="stat"><div><div class="muted" style="font-size:14px">제출</div><div class="big" id="cnt">0/0</div></div>
+    <div style="flex:1;min-width:220px"><div class="muted" style="font-size:14px;margin-bottom:4px">아직 안 낸 번호</div><div class="miss" id="miss"></div></div></div></div>
+  <div class="card"><div class="qtabs" id="qtabs"></div><div class="qtext" id="qtext"></div><div id="list"></div></div>
+  <div class="card"><h3>🙈 숨기기</h3>
+    <div class="muted" style="font-size:15px;margin-bottom:8px">부적절한 답은 '숨기기'를 누르면 학생들의 '친구들의 생각'에서 빠져요. 쓴 학생 본인에게는 그대로 보여요. 숨기기는 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요.</div>
+    <div class="login" id="login"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="firebase-config.js"></script>
+<script src="books.js"></script>
+<script src="moral8-data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
+function tm(ts){if(!ts)return '';const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
+let db=null,auth=null;
+try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();auth=firebase.auth()}catch(e){}
+if(!db)$('warn').innerHTML='<div class="notice err">⚠️ 파이어베이스에 연결하지 못했어요.</div>';
+let DATA={},HID={},OWNER=null,USER=null,ACT=(location.hash.slice(1)&&ALL_ACTS.some(a=>a.id===location.hash.slice(1)))?location.hash.slice(1):ALL_ACTS[0].id,Q=0;
+const isOwner=()=>USER&&OWNER&&USER.uid===OWNER;
+if(db){
+  db.ref(`lessons/${UNIT.id}`).on('value',s=>{DATA=s.val()||{};$('live').textContent='● 실시간 반영 중';draw()},
+    ()=>{$('warn').innerHTML='<div class="notice err">⚠️ 기록을 불러오지 못했어요. 파이어베이스 데이터베이스 규칙에 lessons 항목을 넣었는지 확인해 주세요.</div>'});
+  db.ref(`lessons_hidden/${UNIT.id}`).on('value',s=>{HID=s.val()||{};draw()},()=>{});
+  db.ref('materials/owner').on('value',s=>{OWNER=s.val();drawLogin();draw()},()=>{});
+}
+if(auth)auth.onAuthStateChanged(u=>{USER=u;drawLogin();draw()});
+function drawLogin(){
+  const el=$('login');
+  if(!USER){el.innerHTML='<button class="btn solid" id="li">구글 계정으로 로그인</button>';$('li').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('로그인 실패: '+(e.code||e.message)));return}
+  el.innerHTML=`<span>${esc(USER.email||'')} ${isOwner()?'✅ 선생님 계정':'⚠️ 등록된 선생님 계정이 아니에요 (자료실에서 등록한 계정으로 로그인해 주세요)'}</span><button class="btn" id="lo">로그아웃</button>`;
+  $('lo').onclick=()=>auth.signOut();
+}
+function act(){return ALL_ACTS.find(a=>a.id===ACT)}
+function draw(){
+  const A=act(),d=DATA[ACT]||{},h=HID[ACT]||{};
+  $('acts').innerHTML=ALL_ACTS.map(a=>{const n=Object.keys(DATA[a.id]||{}).filter(k=>STUDENTS.includes(k)).length;return `<button class="act ${a.id===ACT?'on':''}" data-id="${a.id}">${esc(a.name)}<span class="k">${n}명</span></button>`}).join('');
+  $('acts').querySelectorAll('.act').forEach(b=>b.onclick=()=>{ACT=b.dataset.id;Q=0;history.replaceState(null,'','#'+ACT);draw()});
+  $('pv').href='moral8.html#p-'+(ACT.startsWith('soc-')?'soc':ACT);
+  const got=STUDENTS.filter(n=>d[n]&&d[n].a);
+  $('cnt').textContent=`${got.length}/${STUDENTS.length}`;
+  const miss=STUDENTS.filter(n=>!got.includes(n));
+  $('miss').innerHTML=miss.length?miss.map(n=>`<span>${n}</span>`).join(''):'<b style="color:var(--ok)">모두 냈어요 🎉</b>';
+  const qs=A.q;if(Q>=qs.length)Q=0;
+  $('qtabs').innerHTML=qs.map((_,k)=>`<button class="qt ${k===Q?'on':''}" data-k="${k}">${ACT.startsWith('soc-')?esc(SOC_LABELS[k]):(k+1)+'번 질문'}</button>`).join('')+`<button class="qt ${Q===-1?'on':''}" data-k="-1">전체 보기</button>`;
+  $('qtabs').querySelectorAll('.qt').forEach(b=>b.onclick=()=>{Q=+b.dataset.k;draw()});
+  $('qtext').textContent=Q===-1?'모든 질문의 답을 번호 순서대로 봐요.':qs[Q];
+  $('list').innerHTML=got.length?got.map(n=>{const v=d[n],hid=!!h[n];
+    const txt=Q===-1?qs.map((q,k)=>`[${ACT.startsWith('soc-')?SOC_LABELS[k]:(k+1)+'번'}] ${v.a[k]||''}`).join('\n'):(v.a[Q]||'');
+    return `<div class="ans ${hid?'hid':''}"><div class="n">${n}</div><div class="t">${esc(txt)}</div><div class="m">${tm(v.ts)}<br><button class="hb ${hid?'on':''}" data-n="${n}" ${isOwner()?'':'disabled title="선생님 계정으로 로그인해야 해요"'}>${hid?'숨김 풀기':'숨기기'}</button></div></div>`}).join('')
+    :'<div class="muted" style="padding:10px 0">아직 제출한 학생이 없어요.</div>';
+  $('list').querySelectorAll('.hb').forEach(b=>b.onclick=async()=>{const n=b.dataset.n,ref=db.ref(`lessons_hidden/${UNIT.id}/${ACT}/${n}`);
+    try{if(h[n])await ref.remove();else await ref.set(true);toast(h[n]?`${n}번 답을 다시 보이게 했어요`:`${n}번 답을 친구들에게서 숨겼어요`)}catch(e){toast('바꾸지 못했어요. 선생님 계정으로 로그인했는지 확인해 주세요')}});
+}
+function sheetFor(A){
+  const d=DATA[A.id]||{},h=HID[A.id]||{};
+  const head=['번호',...A.q.map((q,k)=>A.id.startsWith('soc-')?SOC_LABELS[k]:`${k+1}. ${q}`),'제출 시각','숨김'];
+  const rows=STUDENTS.map(n=>{const v=d[n];return [Number(n),...A.q.map((_,k)=>v&&v.a?v.a[k]||'':''),v?tm(v.ts):'미제출',h[n]?'숨김':'']});
+  return XLSX.utils.aoa_to_sheet([head,...rows]);
+}
+const safe=s=>s.replace(/[\\\/\?\*\[\]:]/g,'').slice(0,31);
+$('xlsOne').onclick=()=>{const A=act(),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheetFor(A),safe(A.name));XLSX.writeFile(wb,`도덕8단원_${safe(A.name)}.xlsx`)};
+$('xlsAll').onclick=()=>{const wb=XLSX.utils.book_new();ALL_ACTS.forEach((A,i)=>XLSX.utils.book_append_sheet(wb,sheetFor(A),safe(`${i+1} ${A.name}`)));XLSX.writeFile(wb,'도덕8단원_전체.xlsx')};
+</script>
+</body>
+</html>

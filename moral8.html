@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도덕 8단원 · 우리들의 인공지능 로봇 이야기</title>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+:root{--accent:#3d6fb8;--soft:#e3ecf8;--coral:#ff6b4a;--yel:#ffd23f;--teal:#0f4c5c}
+.wrap{max-width:960px}
+.login{max-width:440px;margin:60px auto;text-align:center}
+.login .big{font-family:'Jua';font-size:28px;margin-bottom:6px}
+.login input{font-size:44px;text-align:center;font-family:'Jua';margin:14px 0}
+.login .btn{font-size:24px;padding:10px 36px}
+.who{font-family:'Jua';font-size:20px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 14px}
+.uhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px}
+.uhead .back{font-family:'Jua';font-size:16px;color:var(--muted);text-decoration:none}
+.uhead h1{font-family:'Jua';font-weight:400;font-size:28px;margin:0;line-height:1.2}
+.uhead .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+.atabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.atab{flex:none;font-family:'Jua';font-size:17px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;color:var(--muted);white-space:nowrap}
+.atab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.atab.soc{border-color:#ffc2b4;color:#c94a2e}.atab.soc.on{background:var(--coral);border-color:var(--coral);color:#fff}
+.atab .dot{color:var(--ok);margin-left:3px}
+.atitle{font-family:'Jua';font-size:26px;color:var(--accent);line-height:1.25}
+.asub{color:var(--muted);font-size:16px;margin-top:2px}
+.story{font-family:'Gowun Batang',serif;font-size:19px;line-height:1.95;margin-top:12px}
+.story p{margin:0 0 12px;text-indent:1em}
+.more{background:var(--soft);border-radius:12px;padding:8px 14px;font-size:16px;margin-top:4px}
+.step{display:inline-block;background:var(--soft);color:var(--accent);font-family:'Jua';border-radius:999px;padding:2px 12px;font-size:16px}
+.qbox{border-top:2px dashed var(--line);padding-top:14px;margin-top:14px}
+.qbox:first-of-type{border-top:none;margin-top:0;padding-top:0}
+.qq{display:flex;gap:10px;font-size:19px;line-height:1.6;margin-bottom:8px}
+.qq .n{flex:none;font-family:'Jua';color:#fff;background:var(--accent);width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:17px;margin-top:2px}
+textarea.ans{min-height:110px;line-height:1.8;font-size:18px}
+.cnt{font-size:14px;color:var(--muted);margin-top:4px;text-align:right}.cnt.ok{color:var(--ok)}
+.submitbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.submitbar .btn{font-size:21px;padding:9px 28px}
+.sent{font-family:'Jua';color:var(--ok)}
+/* 친구들의 생각 */
+.fcard{border-color:#cfe0f3;background:linear-gradient(160deg,#fff,#f1f7ff)}
+.fhead{font-family:'Jua';font-size:22px;color:#2f6db8;margin-bottom:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fcnt{font-size:15px;background:#dde9f7;color:#2f6db8;border-radius:999px;padding:2px 10px}
+.ftabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.ftab{border:2px solid #cfe0f3;background:#fff;border-radius:999px;padding:5px 14px;font-family:'Jua';font-size:16px;color:#5b6b7d}
+.ftab.on{background:#2f6db8;border-color:#2f6db8;color:#fff}
+.fq{font-size:17px;line-height:1.6;background:#fff;border-left:4px solid #2f6db8;border-radius:8px;padding:8px 12px;margin-bottom:10px;white-space:pre-wrap}
+.fans{background:#fff;border:2px solid #e3ecf6;border-radius:14px;padding:10px 14px;margin-bottom:8px;font-size:17px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere}
+.fans.me{border-color:#9fc0e8;background:#f5f9ff}
+.fwho{display:block;font-family:'Jua';font-size:14px;color:#2f6db8;margin-bottom:2px;white-space:normal}
+.locked{text-align:center;color:var(--muted);padding:6px 0 2px}
+/* 소크 */
+.sochero{display:flex;gap:14px;align-items:center;background:var(--coral);color:#fff;border-radius:20px;padding:16px 20px;margin-bottom:14px}
+.sochero svg{width:84px;flex:none}
+.sochero b{font-family:'Jua';font-weight:400;font-size:26px;display:block;line-height:1.2}
+.dlist{display:grid;gap:12px}
+.dil{text-align:left;background:#fff3ee;border:2px solid transparent;border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;font-size:16px;color:var(--ink)}
+.dil:hover{border-color:var(--coral)}
+.dil .ic{font-size:30px}
+.dil b{font-family:'Jua';font-weight:400;font-size:20px;display:block;line-height:1.3}
+.done{background:var(--teal);color:#fff;border-radius:999px;padding:2px 10px;font-size:14px;white-space:nowrap;font-family:'Jua'}
+.stairs{display:flex;gap:6px;align-items:flex-end;margin:0 0 14px;height:70px}
+.st{flex:1;border-radius:10px 10px 4px 4px;background:var(--line);color:var(--muted);font-size:13px;display:flex;align-items:flex-end;justify-content:center;padding:0 2px 6px;text-align:center;line-height:1.2}
+.st.on{background:var(--yel);color:#1f2a2e}.st.ok{background:var(--teal);color:#fff}
+.scene{background:#e6f2f4;border-radius:16px;padding:12px 16px;margin-bottom:14px;font-size:17px}
+.scene b{font-family:'Jua';font-weight:400;color:var(--teal);font-size:20px;display:block}
+.chat{display:grid;gap:10px;margin-bottom:14px}
+.b{max-width:88%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}
+.bot{background:#fff3ee;border-top-left-radius:4px;justify-self:start}
+.bot .q{display:block;color:var(--muted);font-size:14px;margin-bottom:3px}
+.bot .nm{display:block;font-family:'Jua';font-size:14px;color:#c94a2e}
+.b.me{background:var(--teal);color:#fff;border-top-right-radius:4px;justify-self:end}
+.b.me .tag{display:block;font-size:13px;opacity:.8}
+.ask{border-top:2px dashed var(--line);padding-top:14px;display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.pick{border:0;background:#e6f2f4;color:var(--teal);padding:8px 16px;font-family:'Jua';font-size:18px;border-radius:14px;min-height:44px}
+.pick.sel{background:var(--teal);color:#fff}
+.go2{justify-self:end;background:var(--coral);color:#fff;border:0;font-family:'Jua';font-size:20px;padding:8px 24px;border-radius:14px;box-shadow:0 4px 0 #c94a2e}
+.go2:disabled{opacity:.45}
+.hint{color:var(--muted);font-size:15px;margin:0}
+@media(max-width:600px){.st{font-size:11px}.b{max-width:96%}.uhead h1{font-size:23px}}
+</style>
+</head>
+<body data-tab="study" data-site="student">
+<script src="nav.js"></script>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="robo" viewBox="0 0 160 170">
+  <line x1="80" y1="34" x2="80" y2="14" stroke="#0f4c5c" stroke-width="5"/><circle cx="80" cy="12" r="9" fill="#ffd23f"/>
+  <rect x="22" y="34" width="116" height="86" rx="26" fill="#fff"/><rect x="36" y="50" width="88" height="50" rx="18" fill="#0f4c5c"/>
+  <circle cx="62" cy="74" r="9" fill="#5fe0c8"/><circle cx="98" cy="74" r="9" fill="#5fe0c8"/>
+  <path d="M68 90 q12 8 24 0" stroke="#5fe0c8" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <rect x="10" y="66" width="14" height="28" rx="7" fill="#ffd23f"/><rect x="136" y="66" width="14" height="28" rx="7" fill="#ffd23f"/>
+  <rect x="46" y="124" width="68" height="46" rx="14" fill="#fff"/></symbol></defs></svg>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="books.js"></script>
+<script src="moral8-data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let db=null;
+try{ if(window.FIREBASE_CONFIG){firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();} }catch(e){console.log(e)}
+const MIN=10;
+let PREVIEW=/^#p-/.test(location.hash||'');
+let NUM=PREVIEW?'preview':LS.get('reading-num');
+if(!PREVIEW&&NUM&&!STUDENTS.includes(NUM)){LS.del('reading-num');NUM=null}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200)}
+function fmtTime(ts){if(!ts)return '';const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
+const P=a=>`lessons/${UNIT.id}/${a}`;
+const actId=()=>{const h=(location.hash||'').replace(/^#(p-)?/,'');return [...ACTS.map(a=>a.id),'soc'].includes(h)?h:'book'};
+const draftKey=(a,j)=>`m8-draft-${a}-${NUM}-${j}`;
+
+/* 내 제출 현황 (탭에 ✓ 표시) */
+let MINE={};
+if(db&&!PREVIEW&&NUM){db.ref(`lessons/${UNIT.id}`).on('value',s=>{const v=s.val()||{};MINE={};for(const a in v)if(v[a]&&v[a][NUM])MINE[a]=v[a][NUM];if($('atabs'))drawTabs()},()=>{})}
+
+function login(){
+  $('app').innerHTML=`<div class="card login"><div style="font-size:54px">🤖</div>
+    <div class="big">도덕 8단원</div><div class="muted">내 번호를 입력하세요 <span style="font-size:15px">(${STUDENT_LABEL})</span></div>
+    <input type="number" id="numIn" min="1" max="63" inputmode="numeric" placeholder="번호">
+    <div><button class="btn solid" id="go">시작하기</button></div><div id="lerr" style="color:var(--bad)"></div></div>`;
+  const go=()=>{const v=parseInt($('numIn').value,10);if(!STUDENTS.includes(String(v))){$('lerr').textContent=`우리 반 번호가 아니에요. (${STUDENT_LABEL})`;return}NUM=String(v);LS.set('reading-num',NUM);location.reload()};
+  $('go').onclick=go;$('numIn').onkeydown=e=>{if(e.key==='Enter')go()};$('numIn').focus();
+}
+function shell(){
+  $('app').innerHTML=`<div class="uhead"><div><a class="back" href="study.html#moral">← 과목별 학습 · 도덕</a><h1>🤖 ${esc(UNIT.name)}</h1></div>
+    <div class="r">${PREVIEW?'<span class="who">👀 교사 미리보기</span>':`<span class="who">${esc(NUM)}번</span><button class="btn" id="chg">번호 바꾸기</button>`}</div></div>
+    ${PREVIEW?'<div class="notice">👀 <b>미리보기</b>: 학생에게 보이는 화면이에요. 여기서는 제출되지 않아요. 친구 생각은 미리 보여 드려요.</div>':(!db?'<div class="notice err">⚠️ 제출 서버에 연결되지 않았어요. 선생님께 알려 주세요.</div>':'')}
+    <div class="atabs" id="atabs"></div><div id="body"></div>`;
+  if(!PREVIEW)$('chg').onclick=()=>{LS.del('reading-num');NUM=null;login()};
+  drawTabs();
+}
+function drawTabs(){
+  const cur=actId(),pre=PREVIEW?'p-':'';
+  const socDone=SOC.filter(d=>MINE['soc-'+d.id]).length;
+  $('atabs').innerHTML=ACTS.map(a=>`<button class="atab ${a.id===cur?'on':''}" data-h="${pre}${a.id}">${a.icon} ${esc(a.tab)}${MINE[a.id]?'<span class="dot">✓</span>':''}</button>`).join('')
+   +`<button class="atab soc ${cur==='soc'?'on':''}" data-h="${pre}soc">🪜 생각 계단 소크${socDone?`<span class="dot">${socDone}/${SOC.length}</span>`:''}</button>`;
+  $('atabs').querySelectorAll('.atab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.h});
+}
+
+/* ---------------- 이야기 + 질문 활동 ---------------- */
+function showAct(a){
+  $('body').innerHTML=`<div class="card"><div class="atitle">${a.icon} ${esc(a.title)}</div><div class="asub">${esc(a.sub)}</div>
+     <div class="story"><span class="step">📖 ${esc(a.storyTitle)}</span>${a.story.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+     ${a.more?`<div class="more">${esc(a.more)}</div>`:''}</div>
+   <div class="card"><h3>💭 생각 쓰기</h3><div class="muted" style="font-size:16px;margin:-4px 0 12px">정답은 없어요. <b>왜 그렇게 생각하는지</b> 이유를 함께 써 주세요.</div>
+     ${a.q.map((q,j)=>`<div class="qbox"><div class="qq"><span class="n">${j+1}</span><span>${esc(q)}</span></div>
+       <textarea class="ans" id="a${j}" placeholder="나는 ~라고 생각해요. 왜냐하면 ~"></textarea><div class="cnt" id="c${j}"></div></div>`).join('')}
+     ${PREVIEW?'<div class="submitbar"><button class="btn" disabled>제출하기</button><span class="muted">미리보기에서는 제출되지 않아요</span></div>'
+       :'<div class="submitbar"><button class="btn solid" id="send">제출하기</button><span id="sentMsg" class="muted"></span></div>'}</div>
+   <div id="friendsBox"></div>`;
+  const upd=j=>{const n=countChars($('a'+j).value),c=$('c'+j);c.textContent=`${n}자${n>=MIN?' ✅':` / ${MIN}자 이상`}`;c.className='cnt'+(n>=MIN?' ok':'')};
+  a.q.forEach((_,j)=>{const t=$('a'+j);if(!PREVIEW)t.value=LS.get(draftKey(a.id,j))||'';t.oninput=()=>{if(!PREVIEW)LS.set(draftKey(a.id,j),t.value);upd(j)};upd(j)});
+  if(PREVIEW){friends(a.id,a.q,true);return}
+  $('send').onclick=async()=>{
+    const ans=a.q.map((_,j)=>$('a'+j).value.trim());
+    const short=ans.map((x,j)=>countChars(x)<MIN?j+1:0).filter(Boolean);
+    if(short.length){toast(`${short.join(', ')}번 질문에 생각을 조금 더 써 주세요 (${MIN}자 이상)`);return}
+    if(!db){toast('서버 연결이 안 돼요. 선생님께 알려 주세요');return}
+    const btn=$('send');btn.disabled=true;
+    try{await db.ref(`${P(a.id)}/${NUM}`).set({a:ans,ts:firebase.database.ServerValue.TIMESTAMP});sentMark(Date.now());toast('제출 완료! 👏');friends(a.id,a.q)}
+    catch(e){$('sentMsg').innerHTML='<span style="color:var(--bad)">제출에 실패했어요. 다시 눌러 주세요.</span>'}
+    finally{btn.disabled=false}
+  };
+  if(db)db.ref(`${P(a.id)}/${NUM}`).get().then(s=>{if(!s.exists()||actId()!==a.id)return;const v=s.val();
+    a.q.forEach((_,j)=>{const t=$('a'+j);if(t&&!t.value&&v.a)t.value=v.a[j]||'';upd(j)});sentMark(v.ts);friends(a.id,a.q)}).catch(()=>{});
+  friends(a.id,a.q,false,true);
+}
+function sentMark(ts){const m=$('sentMsg');if(m)m.innerHTML=`<span class="sent">✅ 제출했어요 ${fmtTime(ts)}</span> · 고쳐서 다시 제출할 수 있어요`}
+
+/* ---------------- 친구들의 생각 (제출한 뒤에만, 이름·번호 없이) ---------------- */
+let FR={off:null,act:null,data:{},hid:{},q:0};
+function order(act,n){let h=0;const k=act+'#'+n;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))|0;return h}
+function friends(act,labels,preview,lockedOnly){
+  const box=$('friendsBox');if(!box||!db)return;
+  if(FR.act!==act){if(FR.off)FR.off();FR.act=act;FR.q=0;FR.data={};FR.hid={};
+    const r1=db.ref(P(act)),r2=db.ref(`lessons_hidden/${UNIT.id}/${act}`);
+    const c1=r1.on('value',s=>{FR.data=s.val()||{};drawF()},()=>{}),c2=r2.on('value',s=>{FR.hid=s.val()||{};drawF()},()=>{});
+    FR.off=()=>{r1.off('value',c1);r2.off('value',c2)};}
+  FR.labels=labels;FR.preview=preview;drawF();
+}
+function drawF(){
+  const box=$('friendsBox');if(!box||!FR.labels)return;
+  const L=Object.entries(FR.data).filter(([n,v])=>STUDENTS.includes(n)&&v&&v.a).sort((x,y)=>order(FR.act,x[0])-order(FR.act,y[0]));
+  const mine=L.find(([n])=>n===NUM),others=L.filter(([n])=>n!==NUM&&!FR.hid[n]);
+  if(!mine&&!FR.preview){box.innerHTML=`<div class="card fcard"><div class="fhead">👀 친구들의 생각 <span class="fcnt">${L.length}명 제출</span></div><div class="locked">🔒 내 생각을 먼저 제출하면 친구들의 생각이 열려요.</div></div>`;return}
+  const j=Math.min(FR.q,FR.labels.length-1);
+  box.innerHTML=`<div class="card fcard"><div class="fhead">👀 친구들의 생각 <span class="fcnt">${L.length}명 제출</span></div>
+    <div class="muted" style="font-size:14px;margin:-2px 0 8px">이름과 번호는 보이지 않아요. 나와 같은 점, 다른 점을 찾아보세요.</div>
+    <div class="ftabs">${FR.labels.map((_,k)=>`<button class="ftab ${k===j?'on':''}" data-k="${k}">${FR.act.startsWith('soc-')?esc(SOC_LABELS[k]):(k+1)+'번 질문'}</button>`).join('')}</div>
+    <div class="fq">${esc(FR.labels[j])}</div>
+    ${mine?`<div class="fans me"><span class="fwho">✍️ 나</span>${esc(mine[1].a[j]||'')}</div>`:''}
+    ${others.length?others.map(([n,v],i)=>`<div class="fans"><span class="fwho">💬 친구 ${i+1}</span>${esc(v.a[j]||'')}</div>`).join(''):'<div class="muted" style="padding:8px 0">아직 다른 친구가 제출하지 않았어요. 조금 뒤에 다시 보세요!</div>'}</div>`;
+  box.querySelectorAll('.ftab').forEach(t=>t.onclick=()=>{FR.q=+t.dataset.k;drawF()});
+}
+
+/* ---------------- 생각 계단 소크 ---------------- */
+let cur=null;
+function socHome(){
+  $('body').innerHTML=`<div class="sochero"><svg viewBox="0 0 160 170"><use href="#robo"/></svg><div><b>생각 계단 소크</b>질문 로봇 소크가 네 생각에 다시 질문해요. 한 칸씩 올라가며 생각을 키워 봐요.</div></div>
+   <div class="card"><h3>오늘 생각해 볼 질문을 골라요</h3><div class="dlist">${SOC.map((d,i)=>`<button class="dil" data-i="${i}"><span class="ic">${d.ic}</span><span><b>${esc(d.t)}</b>${esc(d.s.slice(0,40))}…</span>${MINE['soc-'+d.id]?'<span class="done">다 올라감</span>':''}</button>`).join('')}</div></div>`;
+  $('body').querySelectorAll('.dil').forEach(b=>b.onclick=()=>socStart(SOC[+b.dataset.i]));
+}
+function socStart(d){
+  cur={d,step:0,stance:null,cat:null,log:[],nudged:false,change:null,ans:[]};
+  cur.log.push({bot:d.t+'\n너의 생각은 어때? 먼저 고르고, 그렇게 생각한 이유를 써 줘.'});
+  $('body').innerHTML='<div id="socMain"></div><div id="friendsBox"></div>';
+  socRender();
+  if(MINE['soc-'+d.id]||PREVIEW)friends('soc-'+d.id,SOC_LABELS,PREVIEW);
+}
+const classify=t=>{let best=null,sc=0;for(const c in SOC_KEYS){const n=SOC_KEYS[c].filter(k=>t.includes(k)).length;if(n>sc){sc=n;best=c}}return best};
+const quote=t=>{t=t.replace(/\s+/g,' ').trim();return t.length>34?t.slice(0,34)+'…':t};
+const lazy=t=>t.trim().length<6||/^(몰라|모르겠|글쎄|그냥|ㅇ|네|아니)/.test(t.trim());
+const stanceLabel=()=>cur.stance==='unsure'?'잘 모르겠어':cur.d[cur.stance];
+function socRender(){
+  const d=cur.d,s=cur.step;
+  const stairs=SOC_STEPS.map((n,i)=>`<div class="st ${i<s?'ok':i===Math.floor(s)?'on':''}" style="height:${28+i*10}px">${n}</div>`).join('');
+  const chat=cur.log.map(m=>m.bot!=null?`<div class="b bot"><span class="nm">🤖 소크</span>${m.q?`<span class="q">네가 쓴 말: “${esc(m.q)}”</span>`:''}${esc(m.bot)}</div>`
+    :`<div class="b me">${m.tag?`<span class="tag">${esc(m.tag)}</span>`:''}${esc(m.me)}</div>`).join('');
+  let ask='',btn=true;
+  if(s===0)ask=`<div class="row">${['yes','no','unsure'].map(k=>`<button class="pick ${cur.stance===k?'sel':''}" data-st="${k}">${esc(k==='unsure'?'잘 모르겠어':d[k])}</button>`).join('')}</div><textarea id="t" class="ans" placeholder="그렇게 생각한 이유를 써 줘."></textarea>`;
+  else if(s===0.5){btn=false;ask=`<p class="hint">네 이유와 가장 가까운 것을 골라 줘.</p><div class="row">${Object.keys(SOC_CAT).map(c=>`<button class="pick" data-cat="${c}">${SOC_CAT[c]}</button>`).join('')}<button class="pick" data-cat="etc">딱 맞는 게 없어</button></div>`}
+  else if(s<4)ask=`<textarea id="t" class="ans" placeholder="소크의 질문에 답해 줘."></textarea>`;
+  else if(s===4&&!cur.change){btn=false;ask=`<div class="row">${['그대로야','조금 바뀌었어','많이 바뀌었어'].map(c=>`<button class="pick" data-ch="${c}">${c}</button>`).join('')}</div>`}
+  else if(s===4)ask=`<textarea id="t" class="ans" placeholder="지금 내 생각과 그 이유를 써 줘."></textarea>`;
+  else {btn=false;ask=''}
+  $('socMain').innerHTML=`<div class="card"><div class="stairs">${stairs}</div><div class="scene"><b>${esc(d.t)}</b>${esc(d.s)}</div>
+    <div class="chat">${chat}</div>${s<5?`<div class="ask">${ask}${btn?'<button class="go2" id="go" disabled>올리기</button>':''}</div>`:''}
+    <div class="submitbar"><button class="btn" id="back">← 다른 질문 고르기</button><span id="sentMsg" class="muted"></span></div></div>`;
+  const t=$('t'),go=$('go');
+  const ok=()=>{if(go)go.disabled=!(t&&t.value.trim().length>=2&&(s!==0||cur.stance))};
+  if(t){t.oninput=ok;t.focus({preventScroll:true})}
+  $('socMain').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{cur.stance=b.dataset.st;$('socMain').querySelectorAll('[data-st]').forEach(x=>x.classList.toggle('sel',x===b));ok()});
+  $('socMain').querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{cur.cat=b.dataset.cat;cur.log.push({me:b.textContent,tag:'내 이유는'});ask1()});
+  $('socMain').querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{cur.change=b.dataset.ch;cur.log.push({me:cur.change,tag:'처음 생각과 비교하면'});cur.log.push({bot:'그럼 지금 네 생각을 정리해 줘. 왜 그렇게 생각하는지도 함께!'});socRender()});
+  if(go)go.onclick=()=>socSubmit(t.value.trim());
+  $('back').onclick=()=>{if(FR.off){FR.off();FR.off=null;FR.act=null}socHome()};
+  const last=$('socMain').querySelector('.chat .b:last-child');if(last)last.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function ask1(){const d=cur.d;cur.step=1;cur.log.push({bot:cur.stance==='unsure'?d.r1.unsure:d.r1[cur.stance][cur.cat||'etc'],q:cur.reason});socRender()}
+async function socSubmit(v){
+  const d=cur.d,s=cur.step;
+  if(s===0){cur.reason=quote(v);cur.ans[0]=`[${stanceLabel()}] ${v}`;cur.log.push({me:v,tag:stanceLabel()});
+    if(cur.stance==='unsure'){ask1();return}
+    cur.cat=classify(v);if(cur.cat)ask1();else{cur.step=0.5;cur.log.push({bot:'좋아. 네 이유를 조금 더 잘 알고 싶어.'});socRender()}return}
+  cur.log.push({me:v});
+  if(s<4&&lazy(v)&&!cur.nudged){cur.nudged=true;cur.log.push({bot:'괜찮아, 어려운 질문이야. '+d.hint+'\n그리고 떠오르는 대로 한 문장만 써 줘.'});socRender();return}
+  cur.nudged=false;
+  if(s===1){cur.ans[1]=v;cur.step=2;cur.log.push({bot:d.r2[cur.stance==='no'?'no':'yes'],q:quote(v)})}
+  else if(s===2){cur.ans[2]=v;cur.step=3;cur.log.push({bot:d.r3,q:quote(v)})}
+  else if(s===3){cur.ans[3]=v;cur.step=4;cur.log.push({bot:`처음에 너는 "${stanceLabel()}"라고 했어.\n여기까지 올라온 지금, 네 생각은 어때?`})}
+  else{cur.ans[4]=`[${cur.change}] ${v}`;cur.step=5;cur.log.push({bot:'끝까지 올라왔어! 생각을 이렇게 깊게 해 준 너, 정말 멋져.'});socRender();
+    if(PREVIEW){$('sentMsg').textContent='미리보기에서는 제출되지 않아요';return}
+    if(!db){$('sentMsg').innerHTML='<span style="color:var(--bad)">서버 연결이 안 돼요. 선생님께 알려 주세요.</span>';return}
+    try{await db.ref(`${P('soc-'+d.id)}/${NUM}`).set({a:cur.ans.map(x=>x||''),ts:firebase.database.ServerValue.TIMESTAMP});
+      $('sentMsg').innerHTML=`<span class="sent">✅ 선생님께 제출했어요 ${fmtTime(Date.now())}</span>`;toast('제출 완료! 👏');
+      friends('soc-'+d.id,SOC_LABELS)}
+    catch(e){$('sentMsg').innerHTML='<span style="color:var(--bad)">제출에 실패했어요. 선생님께 알려 주세요.</span>'}
+    return}
+  socRender();
+}
+
+function route(){
+  if(FR.off){FR.off();FR.off=null;FR.act=null}
+  const id=actId();drawTabs();
+  if(id==='soc')socHome();else showAct(ACTS.find(a=>a.id===id));
+  window.scrollTo(0,0);
+}
+if(NUM){shell();route()}else login();
+window.addEventListener('hashchange',()=>{if(NUM)route()});
+</script>
+</body>
+</html>
