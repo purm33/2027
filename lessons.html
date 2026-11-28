@@ -91,17 +91,17 @@ function draw(){
   const A=act(),d=DATA[ACT]||{},h=HID[ACT]||{};
   $('acts').innerHTML=ALL_ACTS.map(a=>{const n=Object.keys(DATA[a.id]||{}).filter(k=>STUDENTS.includes(k)).length;return `<button class="act ${a.id===ACT?'on':''}" data-id="${a.id}">${esc(a.name)}<span class="k">${n}명</span></button>`}).join('');
   $('acts').querySelectorAll('.act').forEach(b=>b.onclick=()=>{ACT=b.dataset.id;Q=0;history.replaceState(null,'','#'+ACT);draw()});
-  $('pv').href='moral8.html#p-'+(ACT.startsWith('soc-')?'soc':ACT);
+  $('pv').href='moral8.html#p-'+ACT;
   const got=STUDENTS.filter(n=>d[n]&&d[n].a);
   $('cnt').textContent=`${got.length}/${STUDENTS.length}`;
   const miss=STUDENTS.filter(n=>!got.includes(n));
   $('miss').innerHTML=miss.length?miss.map(n=>`<span>${n}</span>`).join(''):'<b style="color:var(--ok)">모두 냈어요 🎉</b>';
   const qs=A.q;if(Q>=qs.length)Q=0;
-  $('qtabs').innerHTML=qs.map((_,k)=>`<button class="qt ${k===Q?'on':''}" data-k="${k}">${ACT.startsWith('soc-')?esc(SOC_LABELS[k]):(k+1)+'번 질문'}</button>`).join('')+`<button class="qt ${Q===-1?'on':''}" data-k="-1">전체 보기</button>`;
+  $('qtabs').innerHTML=qs.map((_,k)=>`<button class="qt ${k===Q?'on':''}" data-k="${k}">${(k+1)+'번 질문'}</button>`).join('')+`<button class="qt ${Q===-1?'on':''}" data-k="-1">전체 보기</button>`;
   $('qtabs').querySelectorAll('.qt').forEach(b=>b.onclick=()=>{Q=+b.dataset.k;draw()});
   $('qtext').textContent=Q===-1?'모든 질문의 답을 번호 순서대로 봐요.':qs[Q];
   $('list').innerHTML=got.length?got.map(n=>{const v=d[n],hid=!!h[n];
-    const txt=Q===-1?qs.map((q,k)=>`[${ACT.startsWith('soc-')?SOC_LABELS[k]:(k+1)+'번'}] ${v.a[k]||''}`).join('\n'):(v.a[Q]||'');
+    const txt=Q===-1?qs.map((q,k)=>`[${(k+1)+'번'}] ${v.a[k]||''}`).join('\n'):(v.a[Q]||'');
     return `<div class="ans ${hid?'hid':''}"><div class="n">${n}</div><div class="t">${esc(txt)}</div><div class="m">${tm(v.ts)}<br><button class="hb ${hid?'on':''}" data-n="${n}" ${isOwner()?'':'disabled title="선생님 계정으로 로그인해야 해요"'}>${hid?'숨김 풀기':'숨기기'}</button></div></div>`}).join('')
     :'<div class="muted" style="padding:10px 0">아직 제출한 학생이 없어요.</div>';
   $('list').querySelectorAll('.hb').forEach(b=>b.onclick=async()=>{const n=b.dataset.n,ref=db.ref(`lessons_hidden/${UNIT.id}/${ACT}/${n}`);
@@ -109,7 +109,7 @@ function draw(){
 }
 function sheetFor(A){
   const d=DATA[A.id]||{},h=HID[A.id]||{};
-  const head=['번호',...A.q.map((q,k)=>A.id.startsWith('soc-')?SOC_LABELS[k]:`${k+1}. ${q}`),'제출 시각','숨김'];
+  const head=['번호',...A.q.map((q,k)=>`${k+1}. ${q}`),'제출 시각','숨김'];
   const rows=STUDENTS.map(n=>{const v=d[n];return [Number(n),...A.q.map((_,k)=>v&&v.a?v.a[k]||'':''),v?tm(v.ts):'미제출',h[n]?'숨김':'']});
   return XLSX.utils.aoa_to_sheet([head,...rows]);
 }
