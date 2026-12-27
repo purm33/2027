@@ -24,10 +24,10 @@
 .tile .ds{color:var(--muted);font-size:17px}
 .tile.read{background:linear-gradient(160deg,#fff,#fbeee3);border-color:#ecd0bb}
 .tile.read .nm{color:var(--read)}
-.tile.seat{background:linear-gradient(160deg,#fff,#e8f1fb);border-color:#c9dcf0}
-.tile.seat .nm{color:var(--eng)}
+.tile.board{background:linear-gradient(160deg,#fff,#e8f1fb);border-color:#c9dcf0}
+.tile.board .nm{color:var(--eng)}
 .tile .go{display:inline-block;margin-top:10px;font-family:'Jua';font-size:17px;padding:5px 16px;border-radius:999px;color:#fff}
-.tile.read .go{background:var(--read)} .tile.seat .go{background:var(--eng)}
+.tile.read .go{background:var(--read)} .tile.board .go{background:var(--eng)}
 .todaybook{display:flex;gap:18px;align-items:center}
 .cover{flex:none;width:80px;height:108px;border-radius:7px 13px 13px 7px;background:linear-gradient(135deg,var(--read),#4b2f1d);display:flex;align-items:center;justify-content:center;font-size:40px;box-shadow:inset 6px 0 0 rgba(0,0,0,.18),0 4px 0 var(--line)}
 .todaybook .t{font-family:'Jua';font-size:28px;color:var(--read);line-height:1.25}
@@ -57,8 +57,8 @@
   <div class="tiles">
     <a class="tile read" href="teacher.html"><div class="ic">📚</div><div class="nm">아침독서</div>
       <div class="ds" id="subCnt">오늘 제출 현황을 불러오는 중…</div><span class="go">학생 답 보러 가기 →</span></a>
-    <a class="tile seat" href="seats.html"><div class="ic">🪑</div><div class="nm">자리바꾸기</div>
-      <div class="ds">짝·모둠 자리를 한 명씩 뽑아요. 남녀 짝, 섞이면 안 되는 사이 설정.</div><span class="go">자리 뽑으러 가기 →</span></a>
+    <a class="tile board" href="boards.html"><div class="ic">🗒️</div><div class="nm">함께 쓰기</div>
+      <div class="ds">포스트잇판·모둠 토론판을 만들어 실시간으로 함께 써요.</div><span class="go">함께 쓰기 열기 →</span></a>
   </div>
 
   <div class="card" id="bookCard"></div>
