@@ -85,10 +85,10 @@ if(!PREVIEW&&NUM&&!isNum(NUM)){LS.del('reading-num');NUM=null}
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200)}
 function fmtTime(ts){if(!ts)return '';const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
 const P=a=>`lessons/${UNIT.id}/${a}`;
-/* 선생님이 '과목 활동'에서 단원을 숨기면 학생에게 안 보여요 (미리보기는 보여요) */
+/* 선생님이 '과목 활동'에서 연 단원만 학생에게 보여요 (미리보기는 늘 보여요) */
 let OFF={},OFF_READY=false;
 const VIS=()=>ACTS;
-const UNIT_OFF=()=>!PREVIEW&&OFF._unit;
+const UNIT_OFF=()=>!PREVIEW&&!OFF._open;
 const actId=()=>{const h=(location.hash||'').replace(/^#(p-)?/,''),v=VIS();return v.some(a=>a.id===h)?h:(v[0]?v[0].id:null)};
 const draftKey=(a,j)=>`${UNIT.id==='moral8'?'m8':UNIT.id}-draft-${a}-${NUM}-${j}`;
 
@@ -113,6 +113,7 @@ function shell(){
   drawTabs();
 }
 function drawTabs(){
+  if(UNIT_OFF()){$('atabs').innerHTML='';return}
   const cur=actId(),pre=PREVIEW?'p-':'';
   $('atabs').innerHTML=VIS().map(a=>`<button class="atab ${a.id===cur?'on':''}" data-h="${pre}${a.id}">${a.icon} ${esc(a.tab)}${MINE[a.id]?'<span class="dot">✓</span>':''}</button>`).join('');
   $('atabs').querySelectorAll('.atab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.h});
@@ -185,11 +186,11 @@ function start(){if(NUM){shell();route()}else login()}
 if(db){
   let first=true;
   db.ref(`lessons_off/${UNIT.id}`).on('value',s=>{
-    const before=JSON.stringify(OFF);OFF=s.val()||{};
+    const before=JSON.stringify(OFF),was=UNIT_OFF();OFF=s.val()||{};
     if(first){first=false;start();return}
     if(!NUM||!$('atabs')||before===JSON.stringify(OFF))return;
     const h=(location.hash||'').replace(/^#(p-)?/,'');
-    if(UNIT_OFF()||!VIS().some(a=>a.id===h))route();else drawTabs();   /* 지금 보는 활동이 숨겨지면 화면을 바꿔요 */
+    if(was!==UNIT_OFF()||!VIS().some(a=>a.id===h))route();else drawTabs();   /* 지금 보는 활동이 숨겨지면 화면을 바꿔요 */
   },()=>{if(first){first=false;start()}});
   setTimeout(()=>{if(first){first=false;start()}},3000);
 }else start();

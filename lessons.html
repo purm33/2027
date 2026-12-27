@@ -69,7 +69,7 @@ h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
   <div class="card"><div class="qtabs" id="qtabs"></div><div class="qtext" id="qtext"></div><div id="list"></div></div>
   </div>
   <div class="card"><h3>🔐 선생님 로그인</h3>
-    <div class="muted" style="font-size:15px;margin-bottom:8px">단원을 학생에게 <b>보이기/숨기기</b>, 부적절한 답 <b>숨기기</b>는 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요. (부적절한 답을 숨기면 '친구들의 생각'에서 빠지고, 쓴 학생 본인에게는 그대로 보여요.)</div>
+    <div class="muted" style="font-size:15px;margin-bottom:8px">단원은 처음에 모두 안 보이고, 선생님이 <b>연 단원만</b> 학생에게 보여요. 단원 열기/숨기기, 부적절한 답 <b>숨기기</b>는 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요. (부적절한 답을 숨기면 '친구들의 생각'에서 빠지고, 쓴 학생 본인에게는 그대로 보여요.)</div>
     <div class="login" id="login"></div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -116,15 +116,18 @@ function drawSubj(){
   $('tabs').querySelectorAll('.stab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
   $('ulist').innerHTML=S.units.length?`<div class="units">${S.units.map(u=>{
       const n=Object.values(ALLDATA[u.id]||{}).reduce((t,a)=>t+Object.keys(a||{}).filter(k=>isNum(k)).length,0);
-      const off=!!(OFFALL[u.id]&&OFFALL[u.id]._unit);
-      return `<a class="unit ${off?'off':''}" href="#u-${u.id}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><span class="cnt">제출 ${n}건</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">활동 기록 보기 →</span><button class="vt ${off?'off':''}" data-u="${u.id}" ${isOwner()?'':'disabled title="선생님 계정으로 로그인해야 해요"'}>${off?'🙈 학생에게 숨김':'👁 학생에게 보임'}</button></a>`}).join('')}</div>`
+      const off=!isOpen(u.id);
+      return `<a class="unit ${off?'off':''}" href="#u-${u.id}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><span class="cnt">제출 ${n}건</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">활동 기록 보기 →</span><button class="vt ${off?'off':''}" data-u="${u.id}">${off?'🔒 안 보임 · 눌러서 열기':'👁 보임 · 눌러서 숨기기'}</button></a>`}).join('')}</div>`
     :`<div class="card empty"><div class="big">🌱</div><div style="font-family:Jua;font-size:22px">${esc(S.n)} 활동은 아직 없어요</div><div style="margin-top:6px">새 단원을 만들면 여기에 나와요.</div></div>`;
-  $('ulist').querySelectorAll('.vt').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const u=b.dataset.u;setOff(u,'_unit',!(OFFALL[u]&&OFFALL[u]._unit))});
+  $('ulist').querySelectorAll('.vt').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const u=b.dataset.u;setOpen(u,!isOpen(u))});
 }
-async function setOff(unit,key,off){
-  if(!isOwner()){toast('선생님 계정으로 로그인해야 바꿀 수 있어요');return}
-  const ref=db.ref(`lessons_off/${unit}/${key}`);
-  try{if(off)await ref.set(true);else await ref.remove();toast(off?'학생 화면에서 숨겼어요 🙈':'학생 화면에 보이게 했어요 👁')}
+/* 단원은 처음에 모두 안 보여요. 선생님이 연 단원만 lessons_off/단원/_open = true 로 표시돼요 */
+function isOpen(id){return !!(OFFALL[id]&&OFFALL[id]._open)}
+async function setOpen(unit,open){
+  if(!USER){if(!auth)return toast('로그인 서버에 연결되지 않았어요');toast('선생님 계정으로 로그인한 뒤 다시 눌러 주세요');auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('로그인 실패: '+(e.code||e.message)));return}
+  if(!isOwner()){toast('등록된 선생님 계정으로 로그인해야 바꿀 수 있어요');return}
+  const ref=db.ref(`lessons_off/${unit}/_open`);
+  try{if(open)await ref.set(true);else await ref.remove();toast(open?'학생 화면에 보이게 했어요 👁':'학생 화면에서 숨겼어요 🔒')}
   catch(e){toast('바꾸지 못했어요. 데이터베이스 규칙에 lessons_off가 있는지 확인해 주세요')}
 }
 function show(){
@@ -157,9 +160,9 @@ function draw(){
   $('utitle').innerHTML=`<span class="u" style="background:${UNIT_SUBJ.c}">${esc(UNIT_SUBJ.n)} ${esc(UNIT_INFO.u)}</span>${esc(UNIT_INFO.t)}`;
   const A=act(),d=DATA[ACT]||{},h=HID[ACT]||{};
   $('acts').innerHTML=ALL_ACTS.map(a=>{const n=Object.keys(DATA[a.id]||{}).filter(k=>isNum(k)).length;return `<button class="act ${a.id===ACT?'on':''}" data-id="${a.id}">${esc(a.label||a.name)}<span class="k">${n}명</span>${a.book?`<span class="bk">📖 ${esc(a.book)}</span>`:''}</button>`}).join('');
-  const uoff=!!OFF._unit,dis=isOwner()?'':'disabled title="선생님 계정으로 로그인해야 해요"';
-  $('visbar').innerHTML=`<span>학생 화면에서 이 단원은 <b>${uoff?'🙈 숨김':'👁 보임'}</b></span> <button class="vt ${uoff?'off':''}" id="vU" style="margin-top:0" ${dis}>${uoff?'보이게 하기':'숨기기'}</button>`;
-  $('vU').onclick=()=>setOff(UNIT.id,'_unit',!uoff);
+  const uoff=!isOpen(UNIT.id);
+  $('visbar').innerHTML=`<span>학생 화면에서 이 단원은 <b>${uoff?'🔒 안 보임':'👁 보임'}</b></span> <button class="vt ${uoff?'off':''}" id="vU" style="margin-top:0">${uoff?'학생에게 열기':'숨기기'}</button>`;
+  $('vU').onclick=()=>setOpen(UNIT.id,uoff);
   $('acts').querySelectorAll('.act').forEach(b=>b.onclick=()=>{ACT=b.dataset.id;Q=0;history.replaceState(null,'','#u-'+UNIT.id+'/'+ACT);draw()});
   $('pv').href=`moral.html?u=${UNIT.id}#p-${ACT}`;
   const got=STUDENTS.filter(n=>d[n]&&d[n].a);

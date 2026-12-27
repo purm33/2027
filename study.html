@@ -40,9 +40,9 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-let OFF={};   /* 선생님이 숨긴 단원 (lessons_off/단원/_unit) */
+let OFF={},READY=false;   /* 선생님이 연 단원만 보여요 (lessons_off/단원/_open) */
 let db=null;try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database()}catch(e){}
-const shown=S=>S.units.filter(u=>!(OFF[u.id]&&OFF[u.id]._unit));
+const shown=S=>S.units.filter(u=>OFF[u.id]&&OFF[u.id]._open);
 function cur(){const h=location.hash.slice(1);return SUBJ.find(s=>s.id===h)||SUBJ.find(s=>shown(s).length)||SUBJ[0]}
 function draw(){
   const S=cur();
@@ -50,7 +50,7 @@ function draw(){
   $('tabs').querySelectorAll('.stab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
   const U=shown(S);
   $('list').innerHTML=U.length?`<div class="units">${U.map(u=>`<a class="unit" href="${u.h}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">들어가기 →</span></a>`).join('')}</div>`
-    :`<div class="card empty"><div class="big">🌱</div><div style="font-family:Jua;font-size:22px">${esc(S.n)} 활동은 곧 올라와요</div></div>`;
+    :`<div class="card empty"><div class="big">🌱</div><div style="font-family:Jua;font-size:22px">${READY?esc(S.n)+' 활동은 아직 열리지 않았어요':'불러오는 중…'}</div></div>`;
 }
 /* 번호: 아침독서·함께 쓰기와 같은 번호(reading-num)를 써서, 한 번 쓰면 세 곳 모두 들어가요 */
 function enter(num){$('login').hidden=true;$('login').innerHTML='';$('main').hidden=false;$('who').textContent=num+'번'}
@@ -71,7 +71,7 @@ $('chg').onclick=()=>{LS.del('reading-num');login()};
 window.addEventListener('hashchange',draw);
 window.addEventListener('pageshow',e=>{if(e.persisted)start()});   /* 뒤로 가기로 돌아왔을 때 번호 다시 확인 */
 draw();start();
-if(db)db.ref('lessons_off').on('value',x=>{OFF=x.val()||{};draw()},()=>{});
+if(db)db.ref('lessons_off').on('value',x=>{OFF=x.val()||{};READY=true;draw()},()=>{READY=true;draw()});else{READY=true;draw()}
 }
 </script>
 </body>
