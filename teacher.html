@@ -48,7 +48,7 @@ table.acc tr.rate td{font-family:'Jua';background:#fbf3ec}
 </style>
 </head>
 <body data-tab="records" data-site="teacher">
-<script src="nav.js?v=202612271740"></script>
+<script src="nav.js?v=202612271830"></script>
 <div class="wrap">
   <div class="top">
     <div class="brand">📚 아침독서 · 교사</div>
@@ -153,7 +153,7 @@ function drawVid(){
   if(!auth){} else if(!USER){
     h+=`<div style="margin-top:10px"><button class="btn" id="vLogin">🔐 구글로 로그인해서 영상 넣기</button></div>`;
   } else if(!OWNER){
-    h+=`<div style="margin-top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn solid" id="vClaim">이 계정을 선생님 계정으로 등록</button><span class="muted" style="font-size:14px">자료실과 같은 선생님 계정으로 쓰여요</span></div>`;
+    h+=`<div style="margin-top:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="btn solid" id="vClaim">이 계정을 선생님 계정으로 등록</button><span class="muted" style="font-size:14px">홈페이지 전체에서 같은 선생님 계정으로 쓰여요</span></div>`;
   } else if(!isOwner()){
     h+=`<div class="muted" style="margin-top:10px;font-size:14px">${esc(USER.email||'')} 은(는) 편집 권한이 없어요. <button class="btn" id="vOut">로그아웃</button></div>`;
   }

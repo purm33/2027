@@ -17,7 +17,11 @@ const SUBJ=[
    {id:'moral7',u:'7단원',t:'지구의 내일을 심는 우리',d:'책 읽고 생각 나누기',h:'moral.html?u=moral7'},
    {id:'moral8',u:'8단원',t:'우리들의 인공지능 로봇 이야기',d:'책 읽고 생각 나누기',h:'moral.html?u=moral8'}]},
  {id:'eng',n:'영어',c:'#2f8fb8',units:[]},
- {id:'prac',n:'실과',c:'#5f8a2e',units:[]}
+ {id:'prac',n:'실과',c:'#5f8a2e',units:[
+   /* mat: 자료 모음 (예전 자료실 materials.html) — 선생님은 자료를 넣고, 학생은 보기만 해요 */
+   {id:'mat-arcade',mat:'arcade',u:'🎮 자료',t:'아케이드',d:'메이크코드 아케이드 자료 모음',h:'materials.html?student#arcade'},
+   {id:'mat-microbit',mat:'microbit',u:'📡 자료',t:'마이크로비트',d:'마이크로비트 자료 모음',h:'materials.html?student#microbit'},
+   {id:'mat-minecraft',mat:'minecraft',u:'⛏️ 자료',t:'마인크래프트',d:'마인크래프트 자료 모음',h:'materials.html?student#minecraft'}]}
 ];
 const SUBJ_CSS=`
 .stabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}

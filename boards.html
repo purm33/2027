@@ -51,7 +51,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 </style>
 </head>
 <body data-tab="boards" data-site="teacher">
-<script src="nav.js?v=202612271740"></script>
+<script src="nav.js?v=202612271830"></script>
 <div class="wrap">
   <div id="warn"></div>
   <div id="listView">
@@ -86,7 +86,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
   <div id="boardView" class="hidden"></div>
 
   <div class="card" id="loginCard"><h3>🔐 선생님 로그인</h3>
-    <div class="muted" style="font-size:15px;margin-bottom:8px">판 만들기·열기·잠그기, 카드 숨기기는 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요.</div>
+    <div class="muted" style="font-size:15px;margin-bottom:8px">판 만들기·열기·잠그기, 카드 숨기기는 등록된 선생님 구글 계정으로 로그인해야 쓸 수 있어요.</div>
     <div class="login" id="login"></div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -116,7 +116,7 @@ function twice(b,label,fn){b.onclick=()=>{if(b.dataset.sure!=='1'){const o=b.tex
 function drawLogin(){
   const el=$('login');
   if(!USER){el.innerHTML='<button class="btn solid" id="li">구글 계정으로 로그인</button>';$('li').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('로그인 실패: '+(e.code||e.message)));return}
-  el.innerHTML=`<span>${bEsc(USER.email||'')} ${isOwner()?'✅ 선생님 계정':'⚠️ 등록된 선생님 계정이 아니에요 (자료실에서 등록한 계정으로 로그인해 주세요)'}</span><button class="btn" id="lo">로그아웃</button>`;
+  el.innerHTML=`<span>${bEsc(USER.email||'')} ${isOwner()?'✅ 선생님 계정':'⚠️ 등록된 선생님 계정이 아니에요 (등록해 둔 계정으로 로그인해 주세요)'}</span><button class="btn" id="lo">로그아웃</button>`;
   $('lo').onclick=()=>auth.signOut();
 }
 

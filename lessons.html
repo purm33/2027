@@ -45,7 +45,7 @@ h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
 </style>
 </head>
 <body data-tab="lessons" data-site="teacher">
-<script src="nav.js?v=202612271740"></script>
+<script src="nav.js?v=202612271830"></script>
 <div class="wrap">
   <h1>📝 과목 활동 기록</h1>
   <div class="muted" id="sub">과목을 고르고 단원을 누르면 학생들이 제출한 답을 활동별로 봐요.</div>
@@ -69,7 +69,7 @@ h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
   <div class="card"><div class="qtabs" id="qtabs"></div><div class="qtext" id="qtext"></div><div id="list"></div></div>
   </div>
   <div class="card"><h3>🔐 선생님 로그인</h3>
-    <div class="muted" style="font-size:15px;margin-bottom:8px">단원은 처음에 모두 안 보이고, 선생님이 <b>연 단원만</b> 학생에게 보여요. 단원 열기/숨기기, 부적절한 답 <b>숨기기</b>는 자료실과 같은 선생님 구글 계정으로 로그인해야 쓸 수 있어요. (부적절한 답을 숨기면 '친구들의 생각'에서 빠지고, 쓴 학생 본인에게는 그대로 보여요.)</div>
+    <div class="muted" style="font-size:15px;margin-bottom:8px">단원은 처음에 모두 안 보이고, 선생님이 <b>연 단원만</b> 학생에게 보여요. 단원 열기/숨기기, 부적절한 답 <b>숨기기</b>는 등록된 선생님 구글 계정으로 로그인해야 쓸 수 있어요. (부적절한 답을 숨기면 '친구들의 생각'에서 빠지고, 쓴 학생 본인에게는 그대로 보여요.)</div>
     <div class="login" id="login"></div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -80,7 +80,7 @@ h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
 <script src="firebase-config.js?v=202612271400"></script>
 <script src="calendar.js?v=202612271400"></script>
 <script src="books.js?v=202612271400"></script>
-<script src="subjects.js?v=202612271400"></script>
+<script src="subjects.js?v=202612271830"></script>
 <script src="moral-data.js?v=202612271400"></script>
 <script src="moral8-data.js?v=202612271400"></script>
 <script>
@@ -98,6 +98,7 @@ function setUnit(id){
   UNIT_SUBJ=SUBJ.find(s=>s.units.some(u=>u.id===UNIT.id));UNIT_INFO=UNIT_SUBJ.units.find(u=>u.id===UNIT.id);
   DATA=ALLDATA[UNIT.id]||{};HID=ALLHID[UNIT.id]||{};OFF=OFFALL[UNIT.id]||{};
 }
+let MATS={};   /* 실과 자료 묶음별 개수 */
 let ALLDATA={},ALLHID={},DATA={},HID={},OFF={},OFFALL={},OWNER=null,USER=null,ACT='book',Q=0;
 setUnit(MORAL[0].id);
 /* 주소: #과목id → 과목 목록, #u-단원id 또는 #u-단원id/활동id → 활동 기록 */
@@ -117,7 +118,7 @@ function drawSubj(){
   $('ulist').innerHTML=S.units.length?`<div class="units">${S.units.map(u=>{
       const n=Object.values(ALLDATA[u.id]||{}).reduce((t,a)=>t+Object.keys(a||{}).filter(k=>isNum(k)).length,0);
       const off=!isOpen(u.id);
-      return `<a class="unit ${off?'off':''}" href="#u-${u.id}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><span class="cnt">제출 ${n}건</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">활동 기록 보기 →</span><button class="vt ${off?'off':''}" data-u="${u.id}">${off?'🔒 안 보임 · 눌러서 열기':'👁 보임 · 눌러서 숨기기'}</button></a>`}).join('')}</div>`
+      return `<a class="unit ${off?'off':''}" href="${u.mat?'materials.html#'+u.mat:'#u-'+u.id}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><span class="cnt">${u.mat?`자료 ${MATS[u.mat]||0}개`:`제출 ${n}건`}</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">${u.mat?'자료 넣기·보기 →':'활동 기록 보기 →'}</span><button class="vt ${off?'off':''}" data-u="${u.id}">${off?'🔒 안 보임 · 눌러서 열기':'👁 보임 · 눌러서 숨기기'}</button></a>`}).join('')}</div>`
     :`<div class="card empty"><div class="big">🌱</div><div style="font-family:Jua;font-size:22px">${esc(S.n)} 활동은 아직 없어요</div><div style="margin-top:6px">새 단원을 만들면 여기에 나와요.</div></div>`;
   $('ulist').querySelectorAll('.vt').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();const u=b.dataset.u;setOpen(u,!isOpen(u))});
 }
@@ -145,13 +146,14 @@ if(db){
     ()=>{$('warn').innerHTML='<div class="notice err">⚠️ 기록을 불러오지 못했어요. 파이어베이스 데이터베이스 규칙에 lessons 항목을 넣었는지 확인해 주세요.</div>'});
   db.ref('lessons_hidden').on('value',s=>{ALLHID=s.val()||{};HID=ALLHID[UNIT.id]||{};draw()},()=>{});
   db.ref('lessons_off').on('value',s=>{OFFALL=s.val()||{};OFF=OFFALL[UNIT.id]||{};draw()},()=>{});
+  db.ref('materials/items').on('value',s=>{MATS={};Object.values(s.val()||{}).forEach(v=>{if(v&&v.s)MATS[v.s]=(MATS[v.s]||0)+1});if(VIEW==='subj')drawSubj()},()=>{});
   db.ref('materials/owner').on('value',s=>{OWNER=s.val();drawLogin();draw()},()=>{});
 }
 if(auth)auth.onAuthStateChanged(u=>{USER=u;drawLogin();draw()});
 function drawLogin(){
   const el=$('login');
   if(!USER){el.innerHTML='<button class="btn solid" id="li">구글 계정으로 로그인</button>';$('li').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('로그인 실패: '+(e.code||e.message)));return}
-  el.innerHTML=`<span>${esc(USER.email||'')} ${isOwner()?'✅ 선생님 계정':'⚠️ 등록된 선생님 계정이 아니에요 (자료실에서 등록한 계정으로 로그인해 주세요)'}</span><button class="btn" id="lo">로그아웃</button>`;
+  el.innerHTML=`<span>${esc(USER.email||'')} ${isOwner()?'✅ 선생님 계정':'⚠️ 등록된 선생님 계정이 아니에요 (등록해 둔 계정으로 로그인해 주세요)'}</span><button class="btn" id="lo">로그아웃</button>`;
   $('lo').onclick=()=>auth.signOut();
 }
 function act(){return ALL_ACTS.find(a=>a.id===ACT)}

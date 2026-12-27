@@ -21,8 +21,8 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 </style>
 </head>
 <body data-tab="study" data-site="student">
-<script src="nav.js?v=202612271740"></script>
-<script src="subjects.js?v=202612271400"></script>
+<script src="nav.js?v=202612271830"></script>
+<script src="subjects.js?v=202612271830"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202612271400"></script>
@@ -52,7 +52,7 @@ function draw(){
   $('list').innerHTML=U.length?`<div class="units">${U.map(u=>`<a class="unit" href="${u.h}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">들어가기 →</span></a>`).join('')}</div>`
     :`<div class="card empty"><div class="big">🌱</div><div style="font-family:Jua;font-size:22px">${READY?esc(S.n)+' 활동은 아직 열리지 않았어요':'불러오는 중…'}</div></div>`;
 }
-/* 번호: 아침독서·메모장와 같은 번호(reading-num)를 써서, 한 번 쓰면 세 곳 모두 들어가요 */
+/* 번호: 아침독서·메모장과 같은 번호(reading-num)를 써서, 한 번 쓰면 세 곳 모두 들어가요 */
 function enter(num){$('login').hidden=true;$('login').innerHTML='';$('main').hidden=false;$('who').textContent=num+'번'}
 function login(){
   $('main').hidden=true;$('login').hidden=false;

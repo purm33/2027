@@ -3,7 +3,7 @@
 학생 주소: https://purm33.github.io/2027/ · 교사 주소: https://purm33.github.io/2027/home.html
 
 - **학생 사이트** (자기 번호를 직접 쓰고 접속, 1~999 · 교사 화면 명단은 제출한 번호로 저절로 만들어짐): 📚 아침독서(`index.html`) · 📖 과목별 학습(`study.html`)
-- **교사 사이트** `home.html`: 홈 · 아침독서(`teacher.html`) · 과목 활동(`lessons.html`) · 자료실(`materials.html`) · 자리바꾸기(`seats.html`) (`nav.js`)
+- **교사 사이트** `home.html`: 홈 · 아침독서(`teacher.html`) · 과목 활동(`lessons.html`) · 자리바꾸기(`seats.html`) (`nav.js`)
 
 ## 과목별 학습
 - `study.html`: 국어·수학·사회·과학·도덕·영어·실과 탭. 새 단원은 이 파일의 `SUBJ` 목록에 한 줄 더해요.
@@ -12,7 +12,8 @@
   - 도덕에서 쓰는 책은 아침독서(`books.js`)와 겹치지 않게 해요. 겹치면 아침독서 쪽을 바꿔요.
   - 학생이 답을 제출하면 그 활동의 '친구들의 생각'이 열려요 (이름·번호 없이 '친구 1, 2…')
   - 교사 미리보기: `moral.html?u=moral1#p-l1` (활동 id: book, l1, l2, l3, l4, end)
-- 교사 `lessons.html`: 과목 → 단원 → 활동 순서로 들어가요. 단원을 학생에게 열기/숨기기(`lessons_off/단원/_open`), 활동별 제출 현황·미제출 번호·질문별 답, 엑셀 내려받기, 부적절한 답 숨기기(자료실과 같은 선생님 구글 계정)
+- 실과 자료 `materials.html`: 예전 자료실을 '과목 활동 → 실과'로 옮긴 것 (아케이드·마이크로비트·마인크래프트). 학생용은 `?student`, 선생님이 연 묶음만 보여요.
+- 교사 `lessons.html`: 과목 → 단원 → 활동 순서로 들어가요. 단원을 학생에게 열기/숨기기(`lessons_off/단원/_open`), 활동별 제출 현황·미제출 번호·질문별 답, 엑셀 내려받기, 부적절한 답 숨기기(등록된 선생님 구글 계정)
 
 ## 메모장 (실시간 협업판)
 - 학생 `board.html` · 교사 `boards.html` · 공통 `board-core.js`
@@ -37,6 +38,6 @@
 3. 주 수가 달라져 읽는 날이 책보다 많으면 남는 날은 책이 없고, 적으면 학기 끝 책이 빠져요.
 
 ## 파이어베이스 (`class-2027` 프로젝트 — 2027학년도 전용, 설정값은 `firebase-config.js`)
-- 아침독서 `reading/날짜/번호`, 보너스 영상 `reading_video/날짜`, 자료실 `materials`
+- 아침독서 `reading/날짜/번호`, 보너스 영상 `reading_video/날짜`, 실과 자료 `materials`
 - 과목 활동 `lessons/단원/활동/번호`, 숨김 `lessons_hidden/단원/활동/번호`
 - `database.rules.json`을 파이어베이스 콘솔 → Realtime Database → 규칙에 통째로 붙여 넣고 게시

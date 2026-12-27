@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>자료실 · 우리 반</title>
+<title>실과 자료 · 우리 반</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -51,11 +51,14 @@
 .badge{font-family:'Jua';font-size:14px;padding:3px 10px;border-radius:999px;background:#e3f3e6;color:#2e7d4a}
 </style>
 </head>
-<body data-tab="materials" data-site="teacher">
-<script>window.TEACHER=true; /* 교사 전용 페이지 */</script>
-<script src="nav.js?v=202612271740"></script>
+<body data-tab="lessons" data-site="teacher">
+<script>/* 주소에 ?student가 있으면 학생용: 선생님이 연 묶음만, 보기만 해요 */
+window.TEACHER=!new URLSearchParams(location.search).has('student');
+if(!TEACHER){document.body.dataset.site='student';document.body.dataset.tab='study'}</script>
+<script src="nav.js?v=202612271830"></script>
 <div class="wrap">
   <div id="warn"></div>
+  <div style="margin-bottom:12px"><a class="btn" id="back" style="text-decoration:none"></a></div>
   <div class="layout">
     <div class="subj" id="subj"></div>
     <div>
@@ -114,11 +117,15 @@ let db=null, auth=null;
 try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();auth=firebase.auth()}catch(e){console.log(e)}
 if(!db) $('warn').innerHTML='<div class="notice err">⚠️ 서버에 연결되지 않았어요.</div>';
 
+$('back').href=TEACHER?'lessons.html#prac':'study.html#prac';$('back').textContent=TEACHER?'← 과목 활동 · 실과':'← 과목별 학습 · 실과';
+let OFF={}, READY=TEACHER;   /* 학생 화면: 연 묶음 (lessons_off/mat-묶음/_open) */
+const isOpen=k=>TEACHER||!!(OFF['mat-'+k]&&OFF['mat-'+k]._open);
 let ITEMS={}, OWNER=null, USER=null, CUR=(location.hash||'').slice(1), Q='', EDIT=null, ADD=false, DEL=null;
 if(!SI[CUR])CUR=SUBJ[0][0];
 const canEdit=()=>TEACHER&&USER&&OWNER&&USER.uid===OWNER;
 
 if(db){
+  if(!TEACHER)db.ref('lessons_off').on('value',s=>{OFF=s.val()||{};READY=true;draw()},()=>{READY=true;draw()});
   db.ref('materials/items').on('value',s=>{ITEMS=s.val()||{};draw()},e=>{$('warn').innerHTML='<div class="notice err">⚠️ 자료를 불러오지 못했어요. 파이어베이스 규칙에 materials 항목이 있는지 확인해 주세요.</div>'});
   db.ref('materials/owner').on('value',s=>{OWNER=s.val();draw()},()=>{});
 }
@@ -133,10 +140,10 @@ function match(v){if(!Q)return true;const q=Q.toLowerCase();return [v.t,v.n,v.un
 
 /* ---------- 그리기 ---------- */
 function drawSubj(){
-  const SHOW=list('etc').length?[...SUBJ,ETC]:SUBJ;
+  const SHOW=!TEACHER?SUBJ.filter(x=>isOpen(x[0])):list('etc').length?[...SUBJ,ETC]:SUBJ;
   $('subj').innerHTML=SHOW.map(([k,e,n,c,cc])=>{const cnt=list(k).length;
     return `<button class="sb ${k===CUR?'on':''}" data-k="${k}" style="--c:${c};--cc:${cc}"><span class="ic">${e}</span>${n}<span class="n">${cnt||''}</span></button>`}).join('');
-  $('subj').querySelectorAll('.sb').forEach(b=>b.onclick=()=>{CUR=b.dataset.k;history.replaceState(null,'',location.pathname+'#'+CUR);ADD=false;EDIT=null;draw();window.scrollTo({top:0,behavior:'smooth'})});
+  $('subj').querySelectorAll('.sb').forEach(b=>b.onclick=()=>{CUR=b.dataset.k;history.replaceState(null,'',location.pathname+location.search+'#'+CUR);ADD=false;EDIT=null;draw();window.scrollTo({top:0,behavior:'smooth'})});
 }
 function authHTML(){
   if(!TEACHER) return '';
@@ -169,12 +176,13 @@ function formHTML(c){
 }
 function draw(){
   drawSubj();
+  if(!isOpen(CUR)){$('main').innerHTML=`<div class="empty"><div class="big">🌙</div>${READY?'지금은 열려 있지 않은 자료예요. 선생님이 열어 주시면 볼 수 있어요.':'불러오는 중…'}</div>`;return}
   const c=SI[CUR], items=list(CUR).filter(match);
-  let h=`<div class="head"><div class="t" style="--c:${c[3]}"><span class="ic">${c[1]}</span>${c[2]} 자료실</div>
+  let h=`<div class="head"><div class="t" style="--c:${c[3]}"><span class="ic">${c[1]}</span>${c[2]} 자료</div>
     <div class="right"><input type="text" class="search" id="q" placeholder="🔍 자료 찾기" value="${esc(Q)}">${authHTML()}</div></div>`;
   if(canEdit()) h+= (ADD||EDIT)?formHTML(c):`<div style="margin-bottom:10px"><button class="btn solid" id="add" style="background:${c[4]};border-color:${c[4]}">➕ ${c[2]} 자료 넣기</button></div>`;
   if(!items.length){
-    h+=`<div class="empty"><div class="big">${c[1]}</div>${Q?'찾는 자료가 없어요.':(canEdit()?'아직 자료가 없어요. ➕ 버튼으로 첫 자료를 넣어 보세요!':'아직 자료가 없어요. 오른쪽 위에서 구글로 로그인하면 자료를 넣을 수 있어요.')}</div>`;
+    h+=`<div class="empty"><div class="big">${c[1]}</div>${Q?'찾는 자료가 없어요.':(canEdit()?'아직 자료가 없어요. ➕ 버튼으로 첫 자료를 넣어 보세요!':TEACHER?'아직 자료가 없어요. 오른쪽 위에서 구글로 로그인하면 자료를 넣을 수 있어요.':'아직 자료가 없어요.')}</div>`;
   } else {
     const groups=[];const gi={};
     items.forEach(v=>{const u=v.unit||'';if(!(u in gi)){gi[u]=groups.length;groups.push([u,[]])}groups[gi[u]][1].push(v)});
