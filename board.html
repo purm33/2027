@@ -41,7 +41,7 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 <script src="firebase-config.js?v=202612271400"></script>
 <script src="calendar.js?v=202612271400"></script>
 <script src="books.js?v=202612271400"></script>
-<script src="board-core.js?v=202612271400"></script>
+<script src="board-core.js?v=202612271500"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -140,7 +140,13 @@ let GT={text:{},claim:{},typing:{}},SAVE={},TYP={};
 /* 모둠은 판마다 학생이 직접 골라요 (매주 모둠이 바뀌어도 그대로 쓸 수 있게) */
 function pickedGroup(id){const g=LS.get('board-g-'+id);return g&&+g>=1&&+g<=groupCount(META[id])?g:null}
 async function leaveGroup(id,g){
-  const up={};up[`members/${id}/${g}/${NUM}`]=null;
+  const up={};
+  if(META[id].each){   /* 각자 쓴 글은 새 모둠으로 가지고 가요 */
+    const keep={};(META[id].cols||[]).forEach((_,i)=>{const k=eachKey(NUM,i),t=document.querySelector(`[data-ta="${k}"]`);
+      clearTimeout(SAVE[k]);SAVE[k]=null;if(t&&t.value.trim())keep[k]=t.value.slice(0,500);up[`gtext/${id}/${g}/${k}`]=null;up[`typing/${id}/${g}/${k}`]=null});
+    LS.set('board-keep-'+id+'-'+NUM,JSON.stringify(keep));
+  }
+  up[`members/${id}/${g}/${NUM}`]=null;
   const c=(await db.ref(`boards/claim/${id}/${g}`).get()).val()||{};
   for(const k in c)if(String(c[k])===String(NUM))up[`claim/${id}/${g}/${k}`]=null;   /* 맡았던 칸도 풀어요 */
   try{await db.ref('boards').update(up)}catch(e){}
@@ -157,13 +163,16 @@ function drawGroup(id){
       box.innerHTML=Array.from({length:groupCount(m)},(_,i)=>{const L=memberList(M[i+1]);return `<button data-g="${i+1}">${i+1}모둠<div style="font-size:14px;color:var(--muted)">${L.length?L.join(', ')+'번':'아직 없음'}</div></button>`}).join('');
       box.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{const k=b.dataset.g;
         try{await db.ref(`boards/members/${id}/${k}/${NUM}`).set(true)}catch(e){toast('지금은 들어갈 수 없어요');return}
+        if(m.each){const kk='board-keep-'+id+'-'+NUM;let keep={};try{keep=JSON.parse(LS.get(kk)||'{}')}catch(e){}
+          const up={};for(const q in keep)up[q]={n:NUM,c:keep[q],ts:firebase.database.ServerValue.TIMESTAMP};
+          if(Object.keys(up).length){try{await db.ref(`boards/gtext/${id}/${k}`).update(up);LS.del(kk)}catch(e){}}}
         LS.set('board-g-'+id,k);drawGroup(id)})});
     return}
   GT={text:{},claim:{},typing:{},mem:{}};
   db.ref(`boards/members/${id}/${g}/${NUM}`).set(true).catch(()=>{});   /* 다른 기기에서 골랐어도 모둠원으로 보여요 */
   $('app').innerHTML=topbar(true)+`<div class="bhead" style="margin-top:12px"><div><h2>👥 ${bEsc(m.t)}</h2>${m.d?`<div class="muted" style="margin-top:4px;white-space:pre-wrap">${bEsc(m.d)}</div>`:''}</div>
      <span class="st">${STATE_TXT[m.state]}</span><button class="btn" id="regrp" style="margin-left:auto">모둠 다시 고르기</button></div>
-    <div class="muted" style="font-size:15px;margin-bottom:10px">✍️ 맡을 칸에서 <b>'제가 쓸게요'</b>를 누르고 써요. 쓰는 대로 모둠 친구들 화면에 바로 보여요.${boardSlots(m).some(s=>s.shared)?' 맨 아래 결론 칸은 모둠원 모두 함께 써요.':''}</div>
+    <div class="muted" style="font-size:15px;margin-bottom:10px">${m.each?`✍️ 내 칸에 <b>${(m.cols||[]).map(bEsc).join(' · ')}</b>을(를) 각자 써요. 쓰는 대로 모둠 친구들 화면에 바로 보여요.`:`✍️ 맡을 칸에서 <b>'제가 쓸게요'</b>를 누르고 써요. 쓰는 대로 모둠 친구들 화면에 바로 보여요.`}${boardSlots(m).some(s=>s.shared)?' 맨 아래 결론 칸은 모둠원 모두 함께 써요.':''}</div>
     <div id="gwrap"></div>`;
   bindTop();$('regrp').onclick=async()=>{await leaveGroup(id,g);LS.del('board-g-'+id);drawGroup(id)};
   const draw=()=>renderGroup(id,g);
@@ -178,13 +187,24 @@ function renderGroup(id,g){
   const a=document.activeElement,fk=a&&a.dataset&&a.dataset.ta,fv=fk?a.value:null,ss=fk?a.selectionStart:0,se=fk?a.selectionEnd:0;
   const mem=memberList(GT.mem);
   const hasSlot=Object.entries(GT.claim||{}).some(([k,v])=>String(v)===String(NUM));
-  box.innerHTML=groupHTML(m,g,mem,GT.text,GT.claim,GT.typing,{me:NUM,edit:m.state==='open',member:true,hasSlot});
-  if(fk){const t=box.querySelector(`[data-ta="${fk}"]`);if(t){t.value=fv;t.focus();t.setSelectionRange(ss,se)}}
+  const html=groupHTML(m,g,mem,GT.text,GT.claim,GT.typing,{me:NUM,edit:m.state==='open',member:true,hasSlot});
+  const nw=document.createElement('div');nw.innerHTML=html;
+  /* 글칸 구성이 같으면 글칸은 그대로 두고 나머지만 바꿔요 (한글을 쓰는 도중에 끊기지 않게) */
+  const own=r=>[...r.querySelectorAll('[data-slot]')].filter(e=>!e.closest('.gothers')),sig=r=>own(r).map(e=>e.dataset.slot+(e.querySelector('[data-ta]')?'w':'r')).join();
+  const same=box.firstElementChild&&sig(box)===sig(nw);
+  if(same){
+    const swap=(o,n)=>{if(o&&n&&o.innerHTML!==n.innerHTML)o.innerHTML=n.innerHTML};
+    ['.gh','.gothers'].forEach(q=>swap(box.querySelector(q),nw.querySelector(q)));
+    swap(box.querySelector('.gper.mine .gph'),nw.querySelector('.gper.mine .gph'));
+    const N=own(nw);own(box).forEach((o,i)=>{const n=N[i];o.className=n.className;['.gsh','.gtx','.gfoot'].forEach(q=>swap(o.querySelector(q),n.querySelector(q)));
+      const t=o.querySelector('[data-ta]');if(t&&t!==a&&!SAVE[t.dataset.ta]){const v=n.querySelector('[data-ta]').value;if(t.value!==v)t.value=v}});
+  }else box.innerHTML=html;
+  if(fk&&!same){const t=box.querySelector(`[data-ta="${fk}"]`);if(t){t.value=fv;t.focus();t.setSelectionRange(ss,se)}}
   box.querySelectorAll('[data-claim]').forEach(b=>b.onclick=async()=>{try{await db.ref(`boards/claim/${id}/${g}/${b.dataset.claim}`).set(NUM);toast('이 칸을 맡았어요 ✍️')}catch(e){toast('다른 친구가 먼저 맡았어요')}});
   box.querySelectorAll('[data-unclaim]').forEach(b=>b.onclick=async()=>{try{await db.ref(`boards/claim/${id}/${g}/${b.dataset.unclaim}`).remove()}catch(e){}});
   box.querySelectorAll('[data-ta]').forEach(t=>{const k=t.dataset.ta;
     t.oninput=()=>{
-      clearTimeout(SAVE[k]);SAVE[k]=setTimeout(()=>db.ref(`boards/gtext/${id}/${g}/${k}`).set({n:NUM,c:t.value.slice(0,500),ts:firebase.database.ServerValue.TIMESTAMP}).catch(()=>toast('저장하지 못했어요')),500);
+      clearTimeout(SAVE[k]);SAVE[k]=setTimeout(()=>{SAVE[k]=null;db.ref(`boards/gtext/${id}/${g}/${k}`).set({n:NUM,c:t.value.slice(0,500),ts:firebase.database.ServerValue.TIMESTAMP}).catch(()=>toast('저장하지 못했어요'))},500);
       const tr=db.ref(`boards/typing/${id}/${g}/${k}`);
       if(!TYP[k]){tr.set(NUM).catch(()=>{});try{tr.onDisconnect().remove()}catch(e){}}
       clearTimeout(TYP[k]);TYP[k]=setTimeout(()=>{TYP[k]=null;tr.remove().catch(()=>{})},2500);

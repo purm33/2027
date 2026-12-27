@@ -64,6 +64,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
       <div id="optGroup" class="hidden">
         <div class="row"><span class="lab">틀</span><select id="ntpl"></select><button class="btn" id="tplSave">이 칸으로 새 틀 저장</button><button class="btn hidden" id="tplDel">이 틀 지우기</button></div>
         <div class="row"><span class="lab">칸 이름</span><input type="text" class="wide" id="gcols" placeholder="쉼표로 나눠요"></div>
+        <div class="muted hidden" id="eachTip" style="font-size:15px">🙋 모둠원마다 자기 칸이 생겨서 <b>각자</b> 의견과 까닭을 써요. 맡을 칸을 고르지 않아도 돼요.</div>
         <div class="row"><span class="lab">모둠 수</span><select id="ngn"></select><span class="muted" style="font-size:14px">학생이 판에 들어와 직접 모둠을 골라요</span></div>
         <div class="row"><label class="chk"><input type="checkbox" id="nconcl" checked> 맨 아래에 <b>'우리 모둠 결론'</b> 칸 (모둠원 모두 함께 써요)</label></div>
       </div>
@@ -89,7 +90,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 <script src="firebase-config.js?v=202612271400"></script>
 <script src="calendar.js?v=202612271400"></script>
 <script src="books.js?v=202612271400"></script>
-<script src="board-core.js?v=202612271400"></script>
+<script src="board-core.js?v=202612271500"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
@@ -117,15 +118,16 @@ let NT='wall',NL='grid';
 const seg=(id,cb)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)});
 seg('ntype',v=>{NT=v;$('optWall').classList.toggle('hidden',v!=='wall');$('optGroup').classList.toggle('hidden',v!=='group')});
 seg('nlay',v=>{NL=v;$('colsRow').classList.toggle('hidden',v!=='cols')});
-const allTpl=()=>[...BOARD_TPL,...Object.entries(TPL).map(([k,v])=>({id:'u-'+k,key:k,name:'⭐ '+v.name,cols:v.cols||[]}))];
+const allTpl=()=>[...BOARD_TPL,...Object.entries(TPL).map(([k,v])=>({id:'u-'+k,key:k,name:'⭐ '+v.name,cols:v.cols||[],each:!!v.each}))];
 function fillTpl(keep){const L=allTpl(),cur=keep||$('ntpl').value;
   $('ntpl').innerHTML=L.map(t=>`<option value="${t.id}">${bEsc(t.name)}</option>`).join('');
   if(L.some(t=>t.id===cur))$('ntpl').value=cur;pickTpl()}
-function pickTpl(){const t=allTpl().find(x=>x.id===$('ntpl').value);if(t)$('gcols').value=t.cols.join(', ');$('tplDel').classList.toggle('hidden',!(t&&t.key))}
+const curEach=()=>!!(allTpl().find(x=>x.id===$('ntpl').value)||{}).each;
+function pickTpl(){const t=allTpl().find(x=>x.id===$('ntpl').value);$('eachTip').classList.toggle('hidden',!(t&&t.each));if(t)$('gcols').value=t.cols.join(', ');$('tplDel').classList.toggle('hidden',!(t&&t.key))}
 $('ntpl').onchange=pickTpl;
 const splitCols=s=>String(s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
 $('tplSave').onclick=async()=>{if(!need())return;const cols=splitCols($('gcols').value);if(cols.length<2){toast('칸을 두 개 이상 적어 주세요');return}
-  const r=db.ref('boards/tpl').push();await r.set({name:cols.join(' · '),cols});fillTpl('u-'+r.key);toast('새 틀을 저장했어요 ⭐')};
+  const r=db.ref('boards/tpl').push();const each=curEach();await r.set({name:cols.join(' · ')+(each?' (각자 쓰기)':''),cols,each});fillTpl('u-'+r.key);toast('새 틀을 저장했어요 ⭐')};
 twice($('tplDel'),'정말 지울까요?',async()=>{if(!need())return;const t=allTpl().find(x=>x.id===$('ntpl').value);if(t&&t.key){await db.ref('boards/tpl/'+t.key).remove();fillTpl();toast('틀을 지웠어요')}});
 $('ngn').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('');
 $('newBtn').onclick=()=>{$('newCard').classList.toggle('hidden');fillTpl();$('nt').focus()};
@@ -134,7 +136,7 @@ $('nMake').onclick=async()=>{
   if(!need())return;const t=$('nt').value.trim();if(!t){toast('주제를 적어 주세요');return}
   const m={type:NT,t,d:$('nd').value.trim(),state:$('nopen').checked?'open':'off',ts:firebase.database.ServerValue.TIMESTAMP};
   if(NT==='wall'){m.lay=NL;m.showNum=$('nnum').checked;if(NL==='cols'){m.cols=splitCols($('ncols').value);if(m.cols.length<2){toast('칸 이름을 두 개 이상 적어 주세요');return}}}
-  else{m.cols=splitCols($('gcols').value);m.concl=$('nconcl').checked;m.gn=+$('ngn').value;if(!m.cols.length){toast('칸 이름을 적어 주세요');return}}
+  else{m.cols=splitCols($('gcols').value);m.concl=$('nconcl').checked;m.gn=+$('ngn').value;if(curEach())m.each=true;if(!m.cols.length){toast('칸 이름을 적어 주세요');return}}
   try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';toast(m.state==='open'?'판을 만들고 학생에게 열었어요 🟢':'판을 만들었어요 (준비 중)');location.hash='b-'+r.key}
   catch(e){toast('만들지 못했어요. 로그인과 데이터베이스 규칙을 확인해 주세요')}
 };
@@ -169,7 +171,13 @@ function watchCounts(){
 /* ---------- 엑셀 ---------- */
 async function excel(id){
   const m=META[id];if(!m)return;const wb=XLSX.utils.book_new();
-  if(m.type==='group'){
+  if(m.type==='group'&&m.each){
+    const [T,M]=await Promise.all([db.ref(`boards/gtext/${id}`).get(),db.ref(`boards/members/${id}`).get()]).then(r=>r.map(s=>s.val()||{}));
+    const rows=[['모둠','번호',...m.cols]],con=[['모둠','우리 모둠 결론']];
+    for(let g=1;g<=groupCount(m);g++){const t=T[g]||{};eachPeople(memberList(M[g]),t).forEach(n=>rows.push([g+'모둠',Number(n),...m.cols.map((_,i)=>(t[eachKey(n,i)]||{}).c||'')]));con.push([g+'모둠',(t[CONCL]||{}).c||''])}
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'각자 의견');
+    if(m.concl)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(con),'모둠 결론');
+  }else if(m.type==='group'){
     const [T,C,M]=await Promise.all([db.ref(`boards/gtext/${id}`).get(),db.ref(`boards/claim/${id}`).get(),db.ref(`boards/members/${id}`).get()]).then(r=>r.map(s=>s.val()||{}));
     const slots=boardSlots(m),rows=[['모둠','모둠원',...slots.map(s=>s.n.replace(/^🤝 /,'')+' (맡은 번호)'),...slots.map(s=>s.n.replace(/^🤝 /,''))]];
     for(let g=1;g<=groupCount(m);g++){const t=T[g]||{},c=C[g]||{};rows.push([g+'모둠',memberList(M[g]).join(', '),...slots.map(s=>s.shared?'모두':(c[s.k]||'')),...slots.map(s=>(t[s.k]||{}).c||'')])}
@@ -206,8 +214,8 @@ function drawWall(id){
 }
 function drawGroups(id){
   const m=META[id];let T={},C={},Y={},M={};
-  $('boardView').innerHTML=head(id)+`<div class="row"><button class="btn" id="clr">맡은 칸 모두 풀기</button><button class="btn" id="clrM">모둠 고르기 처음부터</button>
-    <span class="muted" style="font-size:14px">학생들이 판에 들어와 직접 모둠(${groupCount(m)}개)을 고르고, 모둠 안에서 맡을 칸을 골라요.</span></div><div class="ggrid" id="gg"></div>`;
+  $('boardView').innerHTML=head(id)+`<div class="row"><button class="btn ${m.each?'hidden':''}" id="clr">맡은 칸 모두 풀기</button><button class="btn" id="clrM">모둠 고르기 처음부터</button>
+    <span class="muted" style="font-size:14px">학생들이 판에 들어와 직접 모둠(${groupCount(m)}개)을 고르고, ${m.each?'모둠원마다 자기 칸에 '+m.cols.map(bEsc).join(' · ')+'을(를) 써요.':'모둠 안에서 맡을 칸을 골라요.'}</span></div><div class="ggrid" id="gg"></div>`;
   bindHead(id);
   const draw=()=>{const g=$('gg');if(!g)return;g.innerHTML=Array.from({length:groupCount(META[id])},(_,i)=>String(i+1)).map(k=>groupHTML(META[id],k,memberList(M[k]),T[k],C[k],Y[k],{edit:false,compact:true})).join('')};
   listen(`boards/gtext/${id}`,v=>{T=v;draw()});listen(`boards/claim/${id}`,v=>{C=v;draw()});listen(`boards/typing/${id}`,v=>{Y=v;draw()});listen(`boards/members/${id}`,v=>{M=v;draw()});

@@ -1,18 +1,20 @@
 /* ================================================================
    함께 쓰기 — 학생(board.html)·교사(boards.html)가 함께 쓰는 부분
    파이어베이스 boards/ 아래:
-     meta/판id   {type:'wall'|'group', t:주제, d:설명, gn:모둠 수, lay:'grid'|'free'|'cols', cols:[칸 이름], concl, showNum, state:'off'|'open'|'lock', ts}
+     meta/판id   {type:'wall'|'group', t:주제, d:설명, gn:모둠 수, lay:'grid'|'free'|'cols', cols:[칸 이름], each:모둠원 각자 쓰기, concl, showNum, state:'off'|'open'|'lock', ts}
      cards/판id/카드id {n:번호, c:글, col:칸, clr:색, x, y, ts}     ← 전체 포스트잇판
      likes/판id/카드id/번호 = true · hidden/판id/카드id = true
      gtext/판id/모둠/칸 {n, c, ts} · claim/판id/모둠/칸 = 번호 · typing/판id/모둠/칸 = 번호   ← 모둠 토론판
-     members/판id/모둠/번호 = true (학생이 판마다 직접 고른 모둠) · tpl/틀id {name, cols}
+     members/판id/모둠/번호 = true (학생이 판마다 직접 고른 모둠) · tpl/틀id {name, cols, each}
+     each 판의 칸 이름: gtext/판id/모둠/m번호-칸순서 (예: m7-0 = 7번의 첫째 칸)
    ================================================================ */
 const BOARD_TPL=[
   {id:'debate',name:'주장 · 근거 · 반론 · 결론',cols:['주장','근거','반론','결론']},
   {id:'proscons',name:'찬성 · 반대 · 우리 생각',cols:['찬성 의견','반대 의견','우리 모둠 생각']},
   {id:'problem',name:'문제 · 원인 · 해결책',cols:['문제','원인','해결책','실천 약속']},
   {id:'goodbad',name:'좋은 점 · 걱정되는 점 · 아이디어',cols:['좋은 점','걱정되는 점','새로운 아이디어']},
-  {id:'kwl',name:'알고 있는 것 · 궁금한 것 · 알게 된 것',cols:['알고 있는 것','궁금한 것','알게 된 것']}
+  {id:'kwl',name:'알고 있는 것 · 궁금한 것 · 알게 된 것',cols:['알고 있는 것','궁금한 것','알게 된 것']},
+  {id:'gather',name:'🙋 모둠 의견 모으기 (각자 의견 · 까닭)',cols:['내 의견','까닭'],each:true}   /* each: 모둠원마다 모든 칸을 각자 써요 */
 ];
 const CARD_CLR=['#fff4b8','#ffd9e2','#d6f0ff','#dcf5d6','#eadcff'];
 const CONCL='z';   /* 모둠 결론 칸 (모둠원 모두 함께 써요) */
@@ -22,9 +24,14 @@ const bTime=ts=>{if(!ts)return '';const d=new Date(ts);return `${d.getMonth()+1}
 const bDate=ts=>{if(!ts)return '';const d=new Date(ts);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`};
 const STATE_TXT={off:'⏸ 준비 중',open:'🟢 열림',lock:'🔒 잠김'};
 /* 판에 들어갈 칸 목록 (모둠판은 결론 칸 포함) */
-function boardSlots(m){const L=(m.cols||[]).map((n,i)=>({k:String(i),n}));if(m.type==='group'&&m.concl)L.push({k:CONCL,n:'🤝 우리 모둠 결론',shared:true});return L}
+function boardSlots(m){const L=(m.each?[]:m.cols||[]).map((n,i)=>({k:String(i),n}));if(m.type==='group'&&m.concl)L.push({k:CONCL,n:'🤝 우리 모둠 결론',shared:true});return L}
 /* 모둠 수 (판을 만들 때 정해요, 기본 6) · 모둠원 번호 목록 */
 const groupCount=m=>Math.min(10,Math.max(2,+((m||{}).gn)||6));
+/* 각자 쓰는 판: 칸 열쇠, 모둠원 + 글을 남긴 번호 */
+const eachKey=(n,i)=>`m${n}-${i}`;
+function eachPeople(members,text){const S=new Set((members||[]).map(String));
+  Object.entries(text||{}).forEach(([k,v])=>{const r=k.match(/^m(\d+)-\d+$/);if(r&&v&&v.c)S.add(r[1])});return [...S].sort((a,b)=>a-b)}
+const eachDone=(m,n,text)=>(m.cols||[]).every((_,i)=>((text||{})[eachKey(n,i)]||{}).c);
 const memberList=o=>Object.keys(o||{}).filter(k=>o[k]).sort((a,b)=>a-b);
 /* 자유 배치판의 새 카드 위치 */
 const randXY=()=>({x:Math.round(3+Math.random()*72),y:Math.round(3+Math.random()*60)});
@@ -62,6 +69,7 @@ function wallHTML(m,cards,likes,hidden,o){
 /* ---------- 모둠 토론판: 한 모둠 ---------- */
 function groupHTML(m,g,members,text,claim,typing,o){
   /* o: {me, edit(내가 쓸 수 있나), teacher, compact} */
+  if(m.each)return eachHTML(m,g,members,text,typing,o);
   const slots=boardSlots(m);
   return `<div class="gboard ${o.compact?'compact':''}">
     <div class="gh"><b>${g}모둠</b>${members&&members.length?`<span class="muted"> · ${members.join(', ')}번</span>`:''}</div>
@@ -79,7 +87,32 @@ function groupHTML(m,g,members,text,claim,typing,o){
         <div class="gfoot">${ty&&String(ty)!==String(o.me)?`<span class="typing">✏️ ${bEsc(ty)}번이 쓰는 중…</span>`:''}${t.n?`<span class="muted">마지막: ${bEsc(t.n)}번 ${bTime(t.ts)}</span>`:''}</div>
       </div>`}).join('')}</div></div>`;
 }
+/* ---------- 모둠 의견 모으기: 모둠원마다 자기 칸(의견·까닭)을 써요 ---------- */
+function eachHTML(m,g,members,text,typing,o){
+  const T=text||{},Y=typing||{},P=eachPeople(members,T),me=o.edit&&o.member?String(o.me):null;
+  const person=n=>{const mine=n===me;return `<div class="gper ${mine?'mine':''}"><div class="gph">${mine?`✍️ 나 (${bEsc(n)}번)`:`💬 ${bEsc(n)}번`}${eachDone(m,n,T)?' <span class="gok">✓ 다 썼어요</span>':''}</div>
+    <div class="gpc">${(m.cols||[]).map((c,i)=>{const k=eachKey(n,i),t=T[k]||{};return `<div class="gslot ${mine?'mine':''}" data-slot="${k}"><div class="gsh"><b>${bEsc(c)}</b></div>
+      ${mine?`<textarea class="gta" data-ta="${k}" maxlength="500" placeholder="${i===0?'나는 ~라고 생각해요.':'왜냐하면 ~'}">${bEsc(t.c||'')}</textarea>`:`<div class="gtx">${t.c?bEsc(t.c):'<span class="muted">아직 비어 있어요</span>'}</div>`}
+      <div class="gfoot">${Y[k]&&!mine?`<span class="typing">✏️ 쓰는 중…</span>`:''}</div></div>`}).join('')}</div></div>`};
+  const others=P.filter(n=>n!==me),z=T[CONCL]||{},yz=Y[CONCL];
+  return `<div class="gboard ${o.compact?'compact':''}">
+    <div class="gh"><b>${g}모둠</b><span class="muted">${P.length?` · 의견을 다 쓴 친구 ${P.filter(n=>eachDone(m,n,T)).length} / ${P.length}명`:''}</span></div>
+    ${me?person(me):''}
+    <div class="gothers">${others.map(person).join('')||`<div class="muted" style="padding:6px 2px">${me?'모둠 친구가 들어오면 여기에 의견이 보여요.':'아직 들어온 친구가 없어요.'}</div>`}</div>
+    ${m.concl?`<div class="gslots"><div class="gslot shared" data-slot="${CONCL}"><div class="gsh"><b>🤝 우리 모둠 결론</b><span class="who">모두 함께</span></div>
+      ${me?`<textarea class="gta" data-ta="${CONCL}" maxlength="500" placeholder="서로의 의견과 까닭을 읽고, 우리 모둠의 생각을 하나로 모아 써요">${bEsc(z.c||'')}</textarea>`:`<div class="gtx">${z.c?bEsc(z.c):'<span class="muted">아직 비어 있어요</span>'}</div>`}
+      <div class="gfoot">${yz&&String(yz)!==String(o.me)?`<span class="typing">✏️ ${bEsc(yz)}번이 쓰는 중…</span>`:''}${z.n?`<span class="muted">마지막: ${bEsc(z.n)}번 ${bTime(z.ts)}</span>`:''}</div></div></div>`:''}</div>`;
+}
 const BOARD_CSS=`
+.gper{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px;background:#fffdf8}
+.gper.mine{border-color:#f0743a;background:#fff7f0}
+.gph{font-family:'Jua';font-size:18px;margin-bottom:6px}
+.gok{font-size:14px;color:var(--ok);margin-left:4px}
+.gpc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.gper .gslot,.gper .gslot.mine{border:0;background:none;padding:0}
+.gper .gsh b{font-size:16px;color:#a0522d}
+.gper .gtx{min-height:30px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.gothers{margin-bottom:4px}
 .pgrid{columns:250px;column-gap:14px}
 .pgrid .pcard{break-inside:avoid;margin-bottom:14px}
 .pcols{display:grid;gap:14px;overflow-x:auto}
