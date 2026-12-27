@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>함께 쓰기 관리 (교사)</title>
+<title>메모장 관리 (교사)</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -51,36 +51,36 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 </style>
 </head>
 <body data-tab="boards" data-site="teacher">
-<script src="nav.js?v=202612271430"></script>
+<script src="nav.js?v=202612271740"></script>
 <div class="wrap">
   <div id="warn"></div>
   <div id="listView">
-    <h1>🗒️ 함께 쓰기 관리</h1>
+    <h1>🗒️ 메모장 관리</h1>
     <div class="muted">수업마다 새 판을 만들어 열고, 끝나면 잠가요. 지난 판은 아래 목록에 남아요.</div>
     <div class="row"><button class="btn solid" id="newBtn">＋ 새 판 만들기</button></div>
 
     <div class="card hidden" id="newCard">
       <h3>＋ 새 판 만들기</h3>
-      <div class="row"><span class="lab">종류</span><span class="seg" id="ntype"><button data-v="wall" class="on">📌 전체 포스트잇판</button><button data-v="group">👥 모둠 토론판</button></span></div>
+      <div class="row"><span class="lab">종류</span><span class="seg" id="ntype"><button data-v="wall" class="on">📌 포스트잇</button><button data-v="group">👥 모둠의견</button></span></div>
       <div class="row"><span class="lab">주제</span><input type="text" class="wide" id="nt" maxlength="80" placeholder="예: 로봇에게 꼭 지켜야 할 규칙은?"></div>
       <div class="row"><span class="lab">설명</span><textarea class="in" id="nd" maxlength="300" placeholder="(선택) 학생들에게 보여 줄 안내나 조건"></textarea></div>
       <div id="optWall">
-        <div class="row"><span class="lab">모양</span><span class="seg" id="nlay"><button data-v="grid" class="on">줄 맞춤</button><button data-v="free">자유 배치</button><button data-v="cols">칸 나누기</button></span></div>
-        <div class="row hidden" id="colsRow"><span class="lab">칸 이름</span><input type="text" class="wide" id="ncols" placeholder="쉼표로 나눠요. 예: 찬성, 반대"></div>
+        <div class="row"><span class="lab">모양</span><span class="seg" id="nlay"><button data-v="cols" class="on">칸 나누기</button><button data-v="group">모둠별로 나누기</button></span></div>
         <div class="row"><label class="chk"><input type="checkbox" id="nnum"> 학생 화면에도 카드에 번호 보이기</label></div>
       </div>
-      <div id="optGroup" class="hidden">
+      <div id="optCols">
         <div class="row" style="align-items:flex-start"><span class="lab" style="padding-top:8px">칸</span><div class="gcs" id="gcs"></div></div>
         <div class="row"><span class="lab"></span><button class="btn" id="gcAdd">＋ 칸 추가</button><button class="btn" id="tplSave">⭐ 이 칸 저장해 두기</button></div>
         <div class="row hidden" id="tplRow"><span class="lab">⭐ 저장한 칸</span><span id="tplList" style="display:flex;gap:8px;flex-wrap:wrap"></span></div>
-        <div class="muted" style="font-size:15px">🙋 모둠원마다 이 칸들이 모두 생겨서 <b>각자</b> 써요.</div>
+        <div class="muted hidden" id="eachTip" style="font-size:15px">🙋 모둠원마다 이 칸들이 모두 생겨서 <b>각자</b> 써요.</div>
       </div>
+      <div class="muted hidden" id="grpTip" style="font-size:15px">👥 1모둠부터 6모둠까지 칸이 생기고, 학생이 카드를 붙일 때 자기 모둠을 골라요.</div>
       <div class="row">
         <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="nCancel">취소</button><button class="btn solid" id="nMake">만들기</button></span></div>
     </div>
 
     <div class="card"><h3>📋 판 목록</h3><div class="blist" id="blist"></div>
-      <div class="row" style="margin-top:14px;border-top:2px dashed var(--line);padding-top:12px"><span class="muted" style="font-size:14px">학년이 끝나면 학생 기록을 한 번에 정리해요. (저장한 틀은 남아요)</span><button class="sbtn danger" id="wipe" style="margin-left:auto">🧹 모든 판 지우기</button></div></div>
+      <div class="row" style="margin-top:14px;border-top:2px dashed var(--line);padding-top:12px"><span class="muted" style="font-size:14px">학년이 끝나면 학생 기록을 한 번에 정리해요. (저장한 칸은 남아요)</span><button class="sbtn danger" id="wipe" style="margin-left:auto">🧹 모든 판 지우기</button></div></div>
   </div>
 
   <div id="boardView" class="hidden"></div>
@@ -97,7 +97,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 <script src="firebase-config.js?v=202612271400"></script>
 <script src="calendar.js?v=202612271400"></script>
 <script src="books.js?v=202612271400"></script>
-<script src="board-core.js?v=202612271700"></script>
+<script src="board-core.js?v=202612271740"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
@@ -121,11 +121,13 @@ function drawLogin(){
 }
 
 /* ---------- 새 판 만들기 ---------- */
-let NT='wall',NL='grid';
+let NT='wall',NL='cols';
 const seg=(id,cb)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)});
-seg('ntype',v=>{NT=v;$('optWall').classList.toggle('hidden',v!=='wall');$('optGroup').classList.toggle('hidden',v!=='group')});
-seg('nlay',v=>{NL=v;$('colsRow').classList.toggle('hidden',v!=='cols')});
-/* 모둠 토론판의 칸: 선생님이 직접 적어요 (1~8칸) */
+function showOpt(){const g=NT==='group',byG=!g&&NL==='group';
+  $('optWall').classList.toggle('hidden',g);$('optCols').classList.toggle('hidden',byG);$('eachTip').classList.toggle('hidden',!g);$('grpTip').classList.toggle('hidden',!byG)}
+seg('ntype',v=>{NT=v;showOpt()});
+seg('nlay',v=>{NL=v;showOpt()});
+/* 칸: 선생님이 직접 적어요 (모둠의견 1~8칸, 포스트잇판 2~8칸) */
 const GC_MAX=8;let GC=['',''];
 function drawCols(focus){
   $('gcs').innerHTML=GC.map((v,i)=>`<span class="gc"><i>${i+1}</i><input type="text" data-i="${i}" maxlength="20" value="${bEsc(v)}" placeholder="칸 이름"><button data-x="${i}" title="이 칸 빼기" ${GC.length<2?'disabled':''}>✕</button></span>`).join('');
@@ -143,7 +145,6 @@ function drawTpl(){const L=Object.entries(TPL).filter(([k,v])=>v&&v.cols);$('tpl
   $('tplList').innerHTML=L.map(([k,v])=>`<span class="tp"><button data-use="${k}">${bEsc(v.cols.join(' · '))}</button><button class="x" data-rm="${k}" title="저장한 칸 지우기">✕</button></span>`).join('');
   $('tplList').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{GC=TPL[b.dataset.use].cols.slice(0,GC_MAX);drawCols()});
   $('tplList').querySelectorAll('[data-rm]').forEach(b=>twice(b,'지울까요?',async()=>{if(!need())return;try{await db.ref('boards/tpl/'+b.dataset.rm).remove();toast('저장한 칸을 지웠어요')}catch(e){toast('지우지 못했어요')}}))}
-const splitCols=s=>String(s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
 $('tplSave').onclick=async()=>{if(!need())return;const cols=colList();if(!cols.length){toast('칸 이름을 먼저 적어 주세요');return}
   try{await db.ref('boards/tpl').push().set({name:cols.join(' · '),cols});toast('저장했어요. 다음에 눌러서 바로 쓸 수 있어요 ⭐')}catch(e){toast('저장하지 못했어요')}};
 $('newBtn').onclick=()=>{$('newCard').classList.toggle('hidden');drawCols();drawTpl();$('nt').focus()};
@@ -151,7 +152,9 @@ $('nCancel').onclick=()=>$('newCard').classList.add('hidden');
 $('nMake').onclick=async()=>{
   if(!need())return;const t=$('nt').value.trim();if(!t){toast('주제를 적어 주세요');return}
   const m={type:NT,t,d:$('nd').value.trim(),state:'off',ts:firebase.database.ServerValue.TIMESTAMP};
-  if(NT==='wall'){m.lay=NL;m.showNum=$('nnum').checked;if(NL==='cols'){m.cols=splitCols($('ncols').value);if(m.cols.length<2){toast('칸 이름을 두 개 이상 적어 주세요');return}}}
+  if(NT==='wall'){m.lay='cols';m.showNum=$('nnum').checked;
+    if(NL==='group'){m.byG=true;m.cols=Array.from({length:groupCount({})},(_,i)=>(i+1)+'모둠')}
+    else{m.cols=colList();if(m.cols.length<2){toast('칸 이름을 두 개 이상 적어 주세요');return}}}
   else{m.cols=colList();m.each=true;if(!m.cols.length){toast('칸 이름을 하나 이상 적어 주세요');return}}
   try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';GC=['',''];toast('판을 만들었어요. 학생에게 보이려면 🟢 열림을 눌러 주세요');location.hash='b-'+r.key}
   catch(e){toast('만들지 못했어요. 로그인과 데이터베이스 규칙을 확인해 주세요')}
@@ -160,7 +163,7 @@ $('nMake').onclick=async()=>{
 /* ---------- 판 목록 ---------- */
 function drawList(){
   const L=Object.entries(META).filter(([k,m])=>m).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
-  $('blist').innerHTML=L.length?L.map(([k,m])=>`<div class="bi"><span class="k" style="background:${m.type==='group'?'#2f6db8':'#f0743a'}">${m.type==='group'?'👥 모둠':'📌 포스트잇'}</span>
+  $('blist').innerHTML=L.length?L.map(([k,m])=>`<div class="bi"><span class="k" style="background:${m.type==='group'?'#2f6db8':'#f0743a'}">${m.type==='group'?'👥 모둠의견':'📌 포스트잇'}</span>
     <a class="t" href="#b-${k}" style="text-decoration:none;color:var(--ink)">${bEsc(m.t)}</a>
     <span class="s">${bDate(m.ts)}${COUNT[k]!=null?` · ${m.type==='group'?'쓴 모둠 '+COUNT[k]:'카드 '+COUNT[k]+'장'}`:''}</span>
     <span class="r">${['off','open','lock'].map(s=>`<button class="sbtn ${s} ${m.state===s?'on':''}" data-st="${s}" data-id="${k}">${STATE_TXT[s]}</button>`).join('')}
@@ -197,14 +200,14 @@ async function excel(id){
     const [T,C,M]=await Promise.all([db.ref(`boards/gtext/${id}`).get(),db.ref(`boards/claim/${id}`).get(),db.ref(`boards/members/${id}`).get()]).then(r=>r.map(s=>s.val()||{}));
     const slots=boardSlots(m),rows=[['모둠','모둠원',...slots.map(s=>s.n.replace(/^🤝 /,'')+' (맡은 번호)'),...slots.map(s=>s.n.replace(/^🤝 /,''))]];
     for(let g=1;g<=groupCount(m);g++){const t=T[g]||{},c=C[g]||{};rows.push([g+'모둠',memberList(M[g]).join(', '),...slots.map(s=>s.shared?'모두':(c[s.k]||'')),...slots.map(s=>(t[s.k]||{}).c||'')])}
-    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'모둠 토론');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'모둠의견');
   }else{
     const [Cd,Lk,Hd]=await Promise.all([db.ref(`boards/cards/${id}`).get(),db.ref(`boards/likes/${id}`).get(),db.ref(`boards/hidden/${id}`).get()]).then(r=>r.map(s=>s.val()||{}));
-    const rows=[['번호',...(m.lay==='cols'?['칸']:[]),'내용','공감 수','붙인 시각','숨김']];
+    const rows=[['번호',...(m.lay==='cols'?[m.byG?'모둠':'칸']:[]),'내용','공감 수','붙인 시각','숨김']];
     Object.entries(Cd).sort((a,b)=>(+a[1].n)-(+b[1].n)||(a[1].ts||0)-(b[1].ts||0)).forEach(([k,v])=>rows.push([Number(v.n),...(m.lay==='cols'?[(m.cols||[])[v.col||0]||'']:[]),v.c,Object.keys(Lk[k]||{}).length,bTime(v.ts),Hd[k]?'숨김':'']));
     XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'포스트잇');
   }
-  XLSX.writeFile(wb,`함께쓰기_${m.t.replace(/[\\\/\?\*\[\]:"<>|]/g,'').slice(0,40)}.xlsx`);
+  XLSX.writeFile(wb,`메모장_${m.t.replace(/[\\\/\?\*\[\]:"<>|]/g,'').slice(0,40)}.xlsx`);
 }
 
 /* ---------- 판 보기 (실시간) ---------- */

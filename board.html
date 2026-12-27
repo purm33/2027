@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>함께 쓰기</title>
+<title>메모장</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -33,7 +33,7 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 </style>
 </head>
 <body data-tab="board" data-site="student">
-<script src="nav.js?v=202612271430"></script>
+<script src="nav.js?v=202612271740"></script>
 <div class="wrap"><div id="warn"></div><div id="app"></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -41,7 +41,7 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 <script src="firebase-config.js?v=202612271400"></script>
 <script src="calendar.js?v=202612271400"></script>
 <script src="books.js?v=202612271400"></script>
-<script src="board-core.js?v=202612271700"></script>
+<script src="board-core.js?v=202612271740"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -56,13 +56,13 @@ function listen(path,cb){const r=db.ref(path),f=r.on('value',s=>cb(s.val()||{}),
 
 /* ---------- 번호 ---------- */
 function login(){
-  $('app').innerHTML=`<div class="card login"><div style="font-size:54px">🗒️</div><div class="big">함께 쓰기</div>
+  $('app').innerHTML=`<div class="card login"><div style="font-size:54px">🗒️</div><div class="big">메모장</div>
     <div class="muted">내 번호를 입력하세요</div>
     <input type="number" id="numIn" inputmode="numeric" placeholder="번호"><div><button class="btn solid" id="go">들어가기</button></div><div id="lerr" style="color:var(--bad)"></div></div>`;
   const go=()=>{const v=String(parseInt($('numIn').value,10));if(!isNum(v)){$('lerr').textContent='내 번호를 숫자로 써 주세요. (예: 7)';return}NUM=v;LS.set('reading-num',NUM);route()};
   $('go').onclick=go;$('numIn').onkeydown=e=>{if(e.key==='Enter')go()};$('numIn').focus();
 }
-const topbar=back=>`<div class="top">${back?'<a class="btn" href="#" style="text-decoration:none">← 판 목록</a>':'<h1>🗒️ 함께 쓰기</h1>'}<div class="r"><span class="who">${NUM}번</span><button class="btn" id="chg">번호 바꾸기</button></div></div>`;
+const topbar=back=>`<div class="top">${back?'<a class="btn" href="#" style="text-decoration:none">← 판 목록</a>':'<h1>🗒️ 메모장</h1>'}<div class="r"><span class="who">${NUM}번</span><button class="btn" id="chg">번호 바꾸기</button></div></div>`;
 function bindTop(){$('chg').onclick=()=>{LS.del('reading-num');NUM=null;unsub();login()}}
 
 /* ---------- 판 목록 ---------- */
@@ -70,13 +70,13 @@ function drawList(){
   unsub();
   const L=Object.entries(META).filter(([k,m])=>m&&m.state&&m.state!=='off').sort((a,b)=>(b[1].ts||0)-(a[1].ts||0));
   $('app').innerHTML=topbar(false)+`<div class="muted">선생님이 열어 준 판에 들어가 생각을 함께 써요.</div>`
-    +(L.length?`<div class="blist">${L.map(([k,m])=>`<a class="bitem" href="#b-${k}"><span class="k" style="background:${m.type==='group'?'#2f6db8':'#f0743a'}">${m.type==='group'?'👥 모둠 토론판':'📌 포스트잇판'}</span>
+    +(L.length?`<div class="blist">${L.map(([k,m])=>`<a class="bitem" href="#b-${k}"><span class="k" style="background:${m.type==='group'?'#2f6db8':'#f0743a'}">${m.type==='group'?'👥 모둠의견':'📌 포스트잇'}</span>
       <div class="t">${bEsc(m.t)}</div><div class="s">${STATE_TXT[m.state]} · ${bDate(m.ts)}</div></a>`).join('')}</div>`
     :`<div class="card empty"><div class="big">🌙</div><div style="font-family:Jua;font-size:22px">지금은 열려 있는 판이 없어요</div><div style="margin-top:6px">선생님이 판을 열어 주시면 여기에 나와요.</div></div>`);
   bindTop();
 }
 
-/* ---------- 전체 포스트잇판 ---------- */
+/* ---------- 포스트잇 ---------- */
 let W={cards:{},likes:{},hidden:{}},CLR=0,EDIT=null,DRAG=null;
 function drawWall(id){
   const m=META[id];unsub();W={cards:{},likes:{},hidden:{}};EDIT=null;
@@ -87,7 +87,7 @@ function drawWall(id){
     <div class="card composer" id="comp"><h3 id="ctitle" style="margin-top:0">✏️ 내 생각 붙이기</h3>
       <textarea id="ctext" maxlength="${B_MAX}" placeholder="생각을 짧게 써요 (${B_MAX}자까지)"></textarea>
       <div class="crow"><span class="clrs" id="clrs">${CARD_CLR.map((c,i)=>`<button data-c="${i}" style="background:${c}"></button>`).join('')}</span>
-        ${m.lay==='cols'?`<select id="ccol">${(m.cols||[]).map((c,i)=>`<option value="${i}">${bEsc(c)}</option>`).join('')}</select>`:''}
+        ${m.lay==='cols'?`<select id="ccol">${m.byG?'<option value="">우리 모둠 고르기</option>':''}${(m.cols||[]).map((c,i)=>`<option value="${i}">${bEsc(c)}</option>`).join('')}</select>`:''}
         <span class="muted" id="ccnt" style="font-size:14px"></span>
         <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="ccancel">취소</button><button class="btn solid" id="csend">붙이기</button></span></div></div>
     <div class="muted" style="font-size:14px;margin-bottom:8px">👍 친구 카드에 공감할 수 있어요. ${m.showNum?'카드에 번호가 보여요.':'카드에 이름과 번호는 보이지 않아요.'}${m.lay==='free'?' 내 카드는 끌어서 옮길 수 있어요.':''}</div>
@@ -97,13 +97,14 @@ function drawWall(id){
   $('clrs').querySelectorAll('button').forEach(b=>b.onclick=()=>{CLR=+b.dataset.c;paint()});
   const cnt=()=>{$('ccnt').textContent=`${$('ctext').value.length}/${B_MAX}`};$('ctext').oninput=cnt;
   const openComp=(eid)=>{EDIT=eid||null;const v=eid?W.cards[eid]:null;$('ctitle').textContent=eid?'✏️ 내 카드 고치기':'✏️ 내 생각 붙이기';$('csend').textContent=eid?'고치기':'붙이기';
-    $('ctext').value=v?v.c:'';if(v)CLR=v.clr||0;paint();if($('ccol'))$('ccol').value=v?(v.col||0):0;cnt();$('comp').classList.add('on');$('ctext').focus()};
+    $('ctext').value=v?v.c:'';if(v)CLR=v.clr||0;paint();if($('ccol')){const g=LS.get('board-g-'+id);$('ccol').value=v?(v.col||0):m.byG?(g?g-1:''):0}cnt();$('comp').classList.add('on');$('ctext').focus()};
   if($('add'))$('add').onclick=()=>openComp(null);
   $('ccancel').onclick=()=>{$('comp').classList.remove('on');EDIT=null};
   $('csend').onclick=async()=>{
     const c=$('ctext').value.trim();if(!c){toast('생각을 먼저 써 주세요');return}
     if(META[id].state!=='open'){toast('판이 잠겨서 붙일 수 없어요');return}
-    const col=$('ccol')?+$('ccol').value:0;
+    if($('ccol')&&$('ccol').value===''){toast('우리 모둠을 골라 주세요');$('ccol').focus();return}
+    const col=$('ccol')?+$('ccol').value:0;if(m.byG)LS.set('board-g-'+id,col+1);
     try{
       if(EDIT){const v=W.cards[EDIT];await db.ref(`boards/cards/${id}/${EDIT}`).set(Object.assign({},v,{c,clr:CLR,col}))}
       else{const xy=randXY();await db.ref(`boards/cards/${id}`).push({n:NUM,c,clr:CLR,col,x:xy.x,y:xy.y,ts:firebase.database.ServerValue.TIMESTAMP})}
@@ -135,7 +136,7 @@ function dragable(el,id){
     if(d.x!=null){const v=W.cards[d.k];try{await db.ref(`boards/cards/${id}/${d.k}`).set(Object.assign({},v,{x:Math.round(d.x*10)/10,y:Math.round(d.y*10)/10}))}catch(e){}}W.redraw()};
 }
 
-/* ---------- 모둠 토론판 ---------- */
+/* ---------- 모둠의견 ---------- */
 let GT={text:{},claim:{},typing:{}},SAVE={},TYP={};
 /* 모둠은 판마다 학생이 직접 골라요 (매주 모둠이 바뀌어도 그대로 쓸 수 있게) */
 function pickedGroup(id){const g=LS.get('board-g-'+id);return g&&+g>=1&&+g<=groupCount(META[id])?g:null}
@@ -157,7 +158,7 @@ function drawGroup(id){
   if(m.state==='lock')return drawGroupAll(id);
   if(!g){
     $('app').innerHTML=topbar(true)+`<div class="card" style="margin-top:12px"><h2 style="font-family:Jua;font-weight:400;margin-top:0">👥 ${bEsc(m.t)}</h2>
-      <div style="font-size:18px">이번 토론에서 우리 모둠을 골라요.</div><div class="gpick" id="gpick"></div></div>`;
+      <div style="font-size:18px">우리 모둠을 골라요.</div><div class="gpick" id="gpick"></div></div>`;
     bindTop();
     listen(`boards/members/${id}`,M=>{const box=$('gpick');if(!box)return;
       box.innerHTML=Array.from({length:groupCount(m)},(_,i)=>{const L=memberList(M[i+1]);return `<button data-g="${i+1}">${i+1}모둠<div style="font-size:14px;color:var(--muted)">${L.length?L.join(', ')+'번':'아직 없음'}</div></button>`}).join('');

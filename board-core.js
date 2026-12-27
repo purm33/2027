@@ -1,14 +1,14 @@
 /* ================================================================
-   함께 쓰기 — 학생(board.html)·교사(boards.html)가 함께 쓰는 부분
+   메모장 — 학생(board.html)·교사(boards.html)가 함께 쓰는 부분
    파이어베이스 boards/ 아래:
-     meta/판id   {type:'wall'|'group', t:주제, d:설명, gn:모둠 수, lay:'grid'|'free'|'cols', cols:[칸 이름], each:모둠원 각자 쓰기, concl, showNum, state:'off'|'open'|'lock', ts}
-     cards/판id/카드id {n:번호, c:글, col:칸, clr:색, x, y, ts}     ← 전체 포스트잇판
+     meta/판id   {type:'wall'|'group', t:주제, d:설명, gn:모둠 수, lay:'grid'|'free'|'cols', cols:[칸 이름], byG:포스트잇판 모둠별 칸, each:모둠원 각자 쓰기, concl, showNum, state:'off'|'open'|'lock', ts}
+     cards/판id/카드id {n:번호, c:글, col:칸, clr:색, x, y, ts}     ← 포스트잇
      likes/판id/카드id/번호 = true · hidden/판id/카드id = true
-     gtext/판id/모둠/칸 {n, c, ts} · claim/판id/모둠/칸 = 번호 · typing/판id/모둠/칸 = 번호   ← 모둠 토론판
+     gtext/판id/모둠/칸 {n, c, ts} · claim/판id/모둠/칸 = 번호 · typing/판id/모둠/칸 = 번호   ← 모둠의견
      members/판id/모둠/번호 = true (학생이 판마다 직접 고른 모둠) · tpl/틀id {name, cols}
      each 판의 칸 이름: gtext/판id/모둠/m번호-칸순서 (예: m7-0 = 7번의 첫째 칸)
    ================================================================ */
-/* 모둠 토론판의 칸은 선생님이 판을 만들 때 직접 정해요. 모둠원마다 모든 칸을 각자 써요 (meta.each=true).
+/* 모둠의견의 칸은 선생님이 판을 만들 때 직접 정해요. 모둠원마다 모든 칸을 각자 써요 (meta.each=true).
    each가 없는 예전 판은 칸을 한 명씩 맡는 방식 그대로 보여요 */
 const CARD_CLR=['#fff4b8','#ffd9e2','#d6f0ff','#dcf5d6','#eadcff'];
 const CONCL='z';   /* 모둠 결론 칸 (모둠원 모두 함께 써요) */
@@ -48,19 +48,19 @@ function cardHTML(id,v,o){
         ${o.teacher?`<button class="pe" data-hide="${id}" title="${hid?'숨김 풀기':'숨기기'}">${hid?'👁':'🙈'}</button>`:''}
       </span></div></div>`;
 }
-/* ---------- 전체 포스트잇판 ---------- */
+/* ---------- 포스트잇 ---------- */
 function wallHTML(m,cards,likes,hidden,o){
   const ent=Object.entries(cards||{}).sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
   const opt=id=>Object.assign({},o,{likes:(likes||{})[id],hidden:(hidden||{})[id]});
   if(m.lay==='cols'){
     const cols=(m.cols&&m.cols.length)?m.cols:['생각'];
-    return `<div class="pcols" style="grid-template-columns:repeat(${cols.length},minmax(220px,1fr))">${cols.map((c,i)=>`<div class="pcol"><div class="pch">${bEsc(c)} <span>${ent.filter(([k,v])=>(v.col||0)==i).length}</span></div>
+    return `<div class="pcols" style="grid-template-columns:repeat(${m.byG?'auto-fit':cols.length},minmax(${m.byG?270:220}px,1fr))">${cols.map((c,i)=>`<div class="pcol"><div class="pch">${bEsc(c)} <span>${ent.filter(([k,v])=>(v.col||0)==i).length}</span></div>
       ${ent.filter(([k,v])=>(v.col||0)==i).map(([k,v])=>cardHTML(k,v,opt(k))).join('')}</div>`).join('')}</div>`;
   }
   if(m.lay==='free')return `<div class="pfree">${ent.map(([k,v])=>cardHTML(k,v,Object.assign(opt(k),{free:true}))).join('')}</div>`;
   return `<div class="pgrid">${ent.map(([k,v])=>cardHTML(k,v,opt(k))).join('')||'<div class="muted" style="padding:16px">아직 붙은 카드가 없어요.</div>'}</div>`;
 }
-/* ---------- 모둠 토론판: 한 모둠 ---------- */
+/* ---------- 모둠의견: 한 모둠 ---------- */
 function groupHTML(m,g,members,text,claim,typing,o){
   /* o: {me, edit(내가 쓸 수 있나), teacher, compact} */
   if(m.each)return eachHTML(m,g,members,text,typing,o);
@@ -81,7 +81,7 @@ function groupHTML(m,g,members,text,claim,typing,o){
         <div class="gfoot">${ty&&String(ty)!==String(o.me)?`<span class="typing">✏️ ${bEsc(ty)}번이 쓰는 중…</span>`:''}${t.n?`<span class="muted">마지막: ${bEsc(t.n)}번 ${bTime(t.ts)}</span>`:''}</div>
       </div>`}).join('')}</div></div>`;
 }
-/* ---------- 각자 쓰는 모둠 토론판: 모둠원마다 자기 칸을 모두 써요 ---------- */
+/* ---------- 각자 쓰는 모둠의견: 모둠원마다 자기 칸을 모두 써요 ---------- */
 const eachHint=c=>/수정/.test(c)?'장점과 단점을 생각해 보고 고친 의견을 써요.':/장점/.test(c)?'이 의견의 좋은 점을 써요.':/단점/.test(c)?'이 의견의 아쉬운 점이나 걱정되는 점을 써요.':/찬성/.test(c)?'찬성하는 까닭을 생각해 써요.':/반대/.test(c)?'반대하는 까닭을 생각해 써요.':/까닭|근거|이유/.test(c)?'왜냐하면 ~':/의견|주장|생각/.test(c)?'나는 ~라고 생각해요.':'여기에 내 생각을 써요.';
 function eachHTML(m,g,members,text,typing,o){
   const T=text||{},Y=typing||{},P=eachPeople(members,T),me=o.edit&&o.member?String(o.me):null;
