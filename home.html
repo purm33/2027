@@ -45,7 +45,7 @@
 </style>
 </head>
 <body data-tab="home" data-site="teacher">
-<script src="nav.js?v=202612271300"></script>
+<script src="nav.js?v=202612271310"></script>
 <div class="wrap">
   <div class="hero">
     <span class="deco">🏫</span><span class="deco2">🌱</span>
@@ -70,10 +70,10 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612271300"></script>
-<script src="calendar.js?v=202612271300"></script>
-<script src="books.js?v=202612271300"></script>
-<script src="idioms.js?v=202612271300"></script>
+<script src="firebase-config.js?v=202612271310"></script>
+<script src="calendar.js?v=202612271310"></script>
+<script src="books.js?v=202612271310"></script>
+<script src="idioms.js?v=202612271310"></script>
 <script>
 const $=id=>document.getElementById(id);
 const T=seoulToday(), td=dObj(T);
@@ -92,8 +92,9 @@ if(next){const b=SCHED[next], isT=next===T;
 $('stuUrl').textContent=location.href.replace(/home\.html.*$/,'');
 /* 오늘 제출 현황 */
 try{firebase.initializeApp(window.FIREBASE_CONFIG);
-  if(SCHED[T]) firebase.database().ref('reading/'+T).on('value',s=>{const v=s.val()||{};const c=STUDENTS.filter(n=>v[n]).length;
-    $('subCnt').innerHTML=`오늘(${esc(SCHED[T].t)}) <b>${c} / ${STUDENTS.length}명</b> 제출 · 미제출 ${STUDENTS.length-c}명`},()=>{$('subCnt').textContent='기록을 불러오지 못했어요 (파이어베이스 규칙 확인)'});
+  if(SCHED[T]) {const hdb=firebase.database();let v={};const cnt=()=>{const c=STUDENTS.filter(n=>v[n]).length;
+    $('subCnt').innerHTML=`오늘(${esc(SCHED[T].t)}) <b>${c} / ${STUDENTS.length}명</b> 제출 · 미제출 ${STUDENTS.length-c}명`};
+    watchRoster(hdb,cnt);hdb.ref('reading/'+T).on('value',s=>{v=s.val()||{};cnt()},()=>{$('subCnt').textContent='기록을 불러오지 못했어요 (파이어베이스 규칙 확인)'})}
   else $('subCnt').textContent='오늘은 새 그림책이 없는 날이에요.';
 }catch(e){$('subCnt').textContent='제출 현황을 불러올 수 없어요.'}
 if(next) $('idiomCard').innerHTML=idiomCardHTML(next).replace('💬 오늘의 한마디',next===T?'💬 오늘의 한마디':'💬 다음 한마디 · '+nice(next));

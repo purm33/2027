@@ -2,7 +2,7 @@
 
 학생 주소: https://purm33.github.io/2027/ · 교사 주소: https://purm33.github.io/2027/home.html
 
-- **학생 사이트** (번호로 접속, 1~12번 · 51~63번): 📚 아침독서(`index.html`) · 📖 과목별 학습(`study.html`)
+- **학생 사이트** (자기 번호를 직접 쓰고 접속, 1~999 · 교사 화면 명단은 제출한 번호로 저절로 만들어짐): 📚 아침독서(`index.html`) · 📖 과목별 학습(`study.html`)
 - **교사 사이트** `home.html`: 홈 · 아침독서(`teacher.html`) · 과목 활동(`lessons.html`) · 자료실(`materials.html`) · 자리바꾸기(`seats.html`) (`nav.js`)
 
 ## 과목별 학습

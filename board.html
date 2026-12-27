@@ -33,22 +33,22 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 </style>
 </head>
 <body data-tab="board" data-site="student">
-<script src="nav.js?v=202612271300"></script>
+<script src="nav.js?v=202612271310"></script>
 <div class="wrap"><div id="warn"></div><div id="app"></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612271300"></script>
-<script src="calendar.js?v=202612271300"></script>
-<script src="books.js?v=202612271300"></script>
-<script src="board-core.js?v=202612271300"></script>
+<script src="firebase-config.js?v=202612271310"></script>
+<script src="calendar.js?v=202612271310"></script>
+<script src="books.js?v=202612271310"></script>
+<script src="board-core.js?v=202612271310"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200)}
 let db=null;try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database()}catch(e){}
 if(!db)$('warn').innerHTML='<div class="notice err">⚠️ 서버에 연결되지 않았어요. 선생님께 알려 주세요.</div>';
-let NUM=LS.get('reading-num'); if(NUM&&!STUDENTS.includes(NUM)){LS.del('reading-num');NUM=null}
+let NUM=LS.get('reading-num'); if(NUM&&!isNum(NUM)){LS.del('reading-num');NUM=null}
 let META={},SUB=[];   /* SUB: 지금 판에서 듣고 있는 것들 */
 const bid=()=>{const m=(location.hash||'').match(/^#b-([\w-]+)$/);return m&&META[m[1]]&&META[m[1]].state!=='off'?m[1]:null};
 function unsub(){SUB.forEach(([r,f])=>r.off('value',f));SUB=[]}
@@ -57,9 +57,9 @@ function listen(path,cb){const r=db.ref(path),f=r.on('value',s=>cb(s.val()||{}),
 /* ---------- 번호 ---------- */
 function login(){
   $('app').innerHTML=`<div class="card login"><div style="font-size:54px">🗒️</div><div class="big">함께 쓰기</div>
-    <div class="muted">내 번호를 입력하세요 <span style="font-size:15px">(${STUDENT_LABEL})</span></div>
+    <div class="muted">내 번호를 입력하세요</div>
     <input type="number" id="numIn" inputmode="numeric" placeholder="번호"><div><button class="btn solid" id="go">들어가기</button></div><div id="lerr" style="color:var(--bad)"></div></div>`;
-  const go=()=>{const v=String(parseInt($('numIn').value,10));if(!STUDENTS.includes(v)){$('lerr').textContent=`우리 반 번호가 아니에요. (${STUDENT_LABEL})`;return}NUM=v;LS.set('reading-num',NUM);route()};
+  const go=()=>{const v=String(parseInt($('numIn').value,10));if(!isNum(v)){$('lerr').textContent='내 번호를 숫자로 써 주세요. (예: 7)';return}NUM=v;LS.set('reading-num',NUM);route()};
   $('go').onclick=go;$('numIn').onkeydown=e=>{if(e.key==='Enter')go()};$('numIn').focus();
 }
 const topbar=back=>`<div class="top">${back?'<a class="btn" href="#" style="text-decoration:none">← 판 목록</a>':'<h1>🗒️ 함께 쓰기</h1>'}<div class="r"><span class="who">${NUM}번</span><button class="btn" id="chg">번호 바꾸기</button></div></div>`;

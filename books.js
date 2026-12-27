@@ -293,8 +293,18 @@ BOOK('🐦','똑, 딱','에스텔 비용-스파뇰','프랑스',
 const BOOKS=[]; READ_TERM_DAYS.forEach((days,t)=>days.forEach((d,i)=>{if(READS[t][i])BOOKS.push([d,READS[t][i]])}));
 
 /* ---------------- 우리 반 번호 (여기 있는 번호만 접속·제출 가능) ---------------- */
-const STUDENTS=[...Array.from({length:12},(_,i)=>String(i+1)),...Array.from({length:13},(_,i)=>String(51+i))];
-const STUDENT_LABEL='1~12번, 51~63번';
+/* 번호는 정해 두지 않아요. 학생이 자기 번호(1~999)를 직접 쓰고 들어와요.
+   교사 화면의 번호 목록 STUDENTS는 한 번이라도 제출한 번호로 저절로 만들어져요. */
+let STUDENTS=[];
+const isNum=v=>/^[1-9][0-9]{0,2}$/.test(String(v));
+function watchRoster(db,cb){
+  const src={reading:{},lessons:{}};
+  const make=()=>{const s=new Set();
+    Object.values(src.reading).forEach(day=>Object.keys(day||{}).forEach(n=>isNum(n)&&s.add(n)));
+    Object.values(src.lessons).forEach(u=>Object.values(u||{}).forEach(a=>Object.keys(a||{}).forEach(n=>isNum(n)&&s.add(n))));
+    STUDENTS=[...s].sort((a,b)=>a-b);cb()};
+  Object.keys(src).forEach(k=>db.ref(k).on('value',x=>{src[k]=x.val()||{};make()},()=>{}));
+}
 
 const SCHED={}; BOOKS.forEach(([d,b])=>SCHED[d]=b);
 /* 지은이 표시: 글·그림 작가가 다르면 적은 그대로, 같으면 '글·그림'을 붙여요 */

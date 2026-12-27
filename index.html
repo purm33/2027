@@ -49,16 +49,16 @@ textarea.ans{min-height:130px;line-height:1.8;font-size:19px}
 </style>
 </head>
 <body data-tab="reading" data-site="student">
-<script src="nav.js?v=202612271300"></script>
+<script src="nav.js?v=202612271310"></script>
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202612271300"></script>
-<script src="calendar.js?v=202612271300"></script>
-<script src="books.js?v=202612271300"></script>
-<script src="idioms.js?v=202612271300"></script>
+<script src="firebase-config.js?v=202612271310"></script>
+<script src="calendar.js?v=202612271310"></script>
+<script src="books.js?v=202612271310"></script>
+<script src="idioms.js?v=202612271310"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -73,7 +73,7 @@ function pickDate(){
 }
 let PREVIEW=/^#p/.test(location.hash||'');
 let DATE=pickDate(), NUM=PREVIEW?'preview':LS.get('reading-num');
-if(!PREVIEW && NUM && !STUDENTS.includes(NUM)){ LS.del('reading-num'); NUM=null; }
+if(!PREVIEW && NUM && !isNum(NUM)){ LS.del('reading-num'); NUM=null; }
 const draftKey=j=>`reading-draft-${DATE}-${NUM}-${j}`;
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2200)}
 function fmtTime(ts){if(!ts)return '';const d=new Date(ts);return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
@@ -83,11 +83,11 @@ function login(){
   $('app').innerHTML=`<div class="card login">
     <div style="font-size:54px">📚</div>
     <div class="big">아침독서</div>
-    <div class="muted">내 번호를 입력하세요 <span style="font-size:15px">(${STUDENT_LABEL})</span></div>
-    <input type="number" id="numIn" min="1" max="63" inputmode="numeric" placeholder="번호">
+    <div class="muted">내 번호를 입력하세요</div>
+    <input type="number" id="numIn" min="1" max="999" inputmode="numeric" placeholder="번호">
     <div><button class="btn solid" id="go">시작하기</button></div>
     <div class="hint" id="lerr" style="color:var(--bad)"></div></div>`;
-  const go=()=>{const v=parseInt($('numIn').value,10);if(!STUDENTS.includes(String(v))){$('lerr').textContent=`우리 반 번호가 아니에요. (${STUDENT_LABEL})`;return}NUM=String(v);LS.set('reading-num',NUM);main()};
+  const go=()=>{const v=parseInt($('numIn').value,10);if(!isNum(v)){$('lerr').textContent='내 번호를 숫자로 써 주세요. (예: 7)';return}NUM=String(v);LS.set('reading-num',NUM);main()};
   $('go').onclick=go; $('numIn').onkeydown=e=>{if(e.key==='Enter')go()}; $('numIn').focus();
 }
 
@@ -169,7 +169,7 @@ function showFriends(preview){
 function drawFriends(preview){
   const box=$('friendsBox'); if(!box) return;
   const b=SCHED[DATE]; if(!b) return;
-  const L=Object.entries(FR.data).filter(([n,v])=>STUDENTS.includes(n)&&v&&v.a).sort((x,y)=>frOrder(x[0])-frOrder(y[0]));
+  const L=Object.entries(FR.data).filter(([n,v])=>isNum(n)&&v&&v.a).sort((x,y)=>frOrder(x[0])-frOrder(y[0]));
   const mine=L.find(([n])=>n===NUM), others=L.filter(([n])=>n!==NUM);
   const j=FR.q;
   box.innerHTML=`<div class="card fcard">
@@ -216,7 +216,7 @@ async function send(){
 
 if(NUM) main(); else login();
 window.addEventListener('hashchange',()=>{const wasP=PREVIEW;PREVIEW=/^#p/.test(location.hash||'');DATE=pickDate();
-  if(PREVIEW){NUM='preview';main();window.scrollTo(0,0)} else { if(wasP){NUM=LS.get('reading-num');if(NUM&&!STUDENTS.includes(NUM))NUM=null} NUM?main():login(); }});
+  if(PREVIEW){NUM='preview';main();window.scrollTo(0,0)} else { if(wasP){NUM=LS.get('reading-num');if(NUM&&!isNum(NUM))NUM=null} NUM?main():login(); }});
 </script>
 </body>
 </html>

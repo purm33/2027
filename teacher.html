@@ -48,7 +48,7 @@ table.acc tr.rate td{font-family:'Jua';background:#fbf3ec}
 </style>
 </head>
 <body data-tab="records" data-site="teacher">
-<script src="nav.js?v=202612271300"></script>
+<script src="nav.js?v=202612271310"></script>
 <div class="wrap">
   <div class="top">
     <div class="brand">📚 아침독서 · 교사</div>
@@ -98,9 +98,9 @@ table.acc tr.rate td{font-family:'Jua';background:#fbf3ec}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="firebase-config.js?v=202612271300"></script>
-<script src="calendar.js?v=202612271300"></script>
-<script src="books.js?v=202612271300"></script>
+<script src="firebase-config.js?v=202612271310"></script>
+<script src="calendar.js?v=202612271310"></script>
+<script src="books.js?v=202612271310"></script>
 <script>
 const $=id=>document.getElementById(id);
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
@@ -112,13 +112,14 @@ let auth=null;
 try{ if(window.FIREBASE_CONFIG){firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();auth=firebase.auth();} }catch(e){}
 if(!db) $('warn').innerHTML='<div class="notice err">⚠️ 파이어베이스 설정이 없어서 제출 현황을 불러올 수 없어요.</div>';
 
-const N=STUDENTS.length;
-$('rosterInfo').textContent=`우리 반 ${N}명 (${STUDENT_LABEL})`;
+function drawRoster(){$('rosterInfo').textContent=STUDENTS.length?`지금까지 제출한 번호 ${STUDENTS.length}명`:'아직 제출한 번호가 없어요'}
+drawRoster();
 const TODAY=seoulToday();
 function defaultDate(){if(SCHED[TODAY])return TODAY;const p=DATES.filter(d=>d<=TODAY);return p.length?p[p.length-1]:DATES[0]}
 
 let ALL={}, VIEW='day', DATE=defaultDate(), OPEN=null, MODE='q';
 if(db){
+  watchRoster(db,()=>{drawRoster();redraw()});
   db.ref('reading').on('value',s=>{ALL=s.val()||{};$('live').textContent='● 실시간 반영 중';redraw()},
     e=>{$('live').textContent='불러오기 실패';$('warn').innerHTML='<div class="notice err">⚠️ 기록을 불러오지 못했어요. 파이어베이스 데이터베이스 규칙에 reading 항목이 들어갔는지 확인해 주세요.</div>'});
 }
@@ -187,9 +188,9 @@ function drawDay(){
     <details style="margin-top:8px"><summary style="cursor:pointer;font-family:Jua;color:var(--read)">책 소개 · 질문 보기</summary>
     ${b.s.map(p=>`<p style="line-height:1.9">${esc(p)}</p>`).join('')}<ol>${b.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ol></details>`;
   drawVid();
-  const done=Object.keys(S).filter(n=>STUDENTS.includes(n)).sort((a,b)=>a-b);
+  const done=Object.keys(S).filter(n=>isNum(n)).sort((a,b)=>a-b);
   const tot=n=>S[n]&&S[n].a?S[n].a.reduce((x,y)=>x+countChars(y),0):0;
-  $('sum').innerHTML=`${done.length} / ${N}명 제출 <small>(미제출: ${STUDENTS.filter(n=>!S[n]).join(', ')||'없음'})</small>`;
+  $('sum').innerHTML=`${done.length} / ${STUDENTS.length}명 제출 <small>(미제출: ${STUDENTS.filter(n=>!S[n]).join(', ')||'없음'})</small>`;
   $('nums').innerHTML=STUDENTS.map(n=>`<button class="nb ${S[n]?'on':''} ${OPEN===n?'sel':''}" data-n="${n}">${n}<small>${S[n]?tot(n)+'자':'&nbsp;'}</small></button>`).join('');
   $('nums').querySelectorAll('.nb').forEach(x=>x.onclick=()=>{const n=x.dataset.n;OPEN=S[n]&&OPEN!==n?n:null;drawDay()});
   $('byQ').classList.toggle('solid',MODE==='q'); $('byS').classList.toggle('solid',MODE==='s');
@@ -213,7 +214,7 @@ function drawAcc(){
   let h=`<tr><th>번호</th>${DATES.map(d=>`<th title="${esc(SCHED[d].t)}">${short(d)}<br>${esc(SCHED[d].t.slice(0,5))}</th>`).join('')}<th>제출</th></tr>`;
   STUDENTS.forEach(n=>{let c=0;
     h+=`<tr><td class="num">${n}</td>${DATES.map(d=>{const s=ALL[d]&&ALL[d][n];if(s){c++;return `<td class="y">○<div style="font-size:11px;font-weight:400;color:var(--muted)">${(s.a||[]).reduce((x,y)=>x+countChars(y),0)}</div></td>`}return `<td class="${past(d)?'n0':'future'}">${past(d)?'·':''}</td>`}).join('')}<td style="font-family:Jua">${c}</td></tr>`});
-  h+=`<tr class="rate"><td>제출률</td>${DATES.map(d=>{if(!past(d))return '<td></td>';const c=STUDENTS.filter(n=>ALL[d]&&ALL[d][n]).length;return `<td>${Math.round(c/N*100)}%</td>`}).join('')}<td></td></tr>`;
+  h+=`<tr class="rate"><td>제출률</td>${DATES.map(d=>{if(!past(d))return '<td></td>';const c=STUDENTS.filter(n=>ALL[d]&&ALL[d][n]).length;return `<td>${STUDENTS.length?Math.round(c/STUDENTS.length*100):0}%</td>`}).join('')}<td></td></tr>`;
   $('acc').innerHTML=h;
 }
 

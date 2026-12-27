@@ -6,7 +6,7 @@
         ".validate": "$date.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/)",
         "$num": {
           ".write": "newData.exists() || (auth != null && auth.uid === root.child('materials/owner').val())",
-          ".validate": "$num.matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/) && newData.hasChildren(['a', 'ts'])"
+          ".validate": "$num.matches(/^[1-9][0-9]?[0-9]?$/) && newData.hasChildren(['a', 'ts'])"
         }
       }
     },
@@ -37,7 +37,7 @@
           ".validate": "$act.matches(/^[a-z0-9-]{1,30}$/)",
           "$num": {
             ".write": "newData.exists() || (auth != null && auth.uid === root.child('materials/owner').val())",
-            ".validate": "$num.matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/) && newData.hasChildren(['a', 'ts']) && newData.child('a').hasChildren()"
+            ".validate": "$num.matches(/^[1-9][0-9]?[0-9]?$/) && newData.hasChildren(['a', 'ts']) && newData.child('a').hasChildren()"
           }
         }
       }
@@ -69,7 +69,7 @@
         "$bid": {
           "$cid": {
             ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open' && (!data.exists() || !newData.exists() || data.child('n').val() === newData.child('n').val())",
-            ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/) && newData.child('c').isString() && newData.child('c').val().length <= 300)"
+            ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().matches(/^[1-9][0-9]?[0-9]?$/) && newData.child('c').isString() && newData.child('c').val().length <= 300)"
           }
         }
       },
@@ -78,7 +78,7 @@
           "$cid": {
             "$num": {
               ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open'",
-              ".validate": "$num.matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/) && (!newData.exists() || newData.val() === true)"
+              ".validate": "$num.matches(/^[1-9][0-9]?[0-9]?$/) && (!newData.exists() || newData.val() === true)"
             }
           }
         }
@@ -98,7 +98,7 @@
           "$g": {
             "$slot": {
               ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open' && (!data.exists() || !newData.exists() || data.val() === newData.val())",
-              ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/))"
+              ".validate": "!newData.exists() || (newData.isString() && newData.val().matches(/^[1-9][0-9]?[0-9]?$/))"
             }
           }
         }
@@ -118,7 +118,7 @@
           "$g": {
             "$num": {
               ".write": "root.child('boards/meta/'+$bid+'/state').val() === 'open'",
-              ".validate": "$num.matches(/^([1-9]|1[0-2]|5[1-9]|6[0-3])$/) && (!newData.exists() || newData.val() === true)"
+              ".validate": "$num.matches(/^[1-9][0-9]?[0-9]?$/) && (!newData.exists() || newData.val() === true)"
             }
           }
         }
