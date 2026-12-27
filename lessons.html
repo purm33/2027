@@ -21,8 +21,10 @@ h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
 .visbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 12px;margin:4px 0 8px;font-size:15px}
 .visbar b{font-family:'Jua';font-weight:400;font-size:17px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
-.act{font-family:'Jua';font-size:15px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;color:var(--muted)}
+.act{font-family:'Jua';font-size:15px;border:2px solid var(--line);background:#fff;border-radius:18px;padding:6px 14px;color:var(--muted);text-align:left}
 .act.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.act .bk{display:block;font-size:14px;color:var(--accent);margin-top:1px}
+.act.on .bk{color:#fff}
 .act .k{font-size:13px;opacity:.85;margin-left:4px}
 .stat{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .big{font-family:'Jua';font-size:34px;color:var(--accent)}
@@ -79,7 +81,7 @@ h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
 <script src="calendar.js?v=202612271310"></script>
 <script src="books.js?v=202612271310"></script>
 <script src="subjects.js?v=202612271310"></script>
-<script src="moral8-data.js?v=202612271310"></script>
+<script src="moral8-data.js?v=202612271315"></script>
 <script>
 const $=id=>document.getElementById(id);
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
@@ -145,7 +147,7 @@ function draw(){
   if(VIEW!=='unit'){if(VIEW==='subj')drawSubj();return}
   $('utitle').innerHTML=`<span class="u" style="background:${UNIT_SUBJ.c}">${esc(UNIT_SUBJ.n)} ${esc(UNIT_INFO.u)}</span>${esc(UNIT_INFO.t)}`;
   const A=act(),d=DATA[ACT]||{},h=HID[ACT]||{};
-  $('acts').innerHTML=ALL_ACTS.map(a=>{const n=Object.keys(DATA[a.id]||{}).filter(k=>isNum(k)).length;return `<button class="act ${a.id===ACT?'on':''}" data-id="${a.id}">${esc(a.name)}<span class="k">${n}명</span></button>`}).join('');
+  $('acts').innerHTML=ALL_ACTS.map(a=>{const n=Object.keys(DATA[a.id]||{}).filter(k=>isNum(k)).length;return `<button class="act ${a.id===ACT?'on':''}" data-id="${a.id}">${esc(a.label||a.name)}<span class="k">${n}명</span>${a.book?`<span class="bk">📖 ${esc(a.book)}</span>`:''}</button>`}).join('');
   const uoff=!!OFF._unit,dis=isOwner()?'':'disabled title="선생님 계정으로 로그인해야 해요"';
   $('visbar').innerHTML=`<span>학생 화면에서 이 단원은 <b>${uoff?'🙈 숨김':'👁 보임'}</b></span> <button class="vt ${uoff?'off':''}" id="vU" style="margin-top:0" ${dis}>${uoff?'보이게 하기':'숨기기'}</button>`;
   $('vU').onclick=()=>setOff(UNIT.id,'_unit',!uoff);
