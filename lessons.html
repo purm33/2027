@@ -45,7 +45,7 @@ h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
 </style>
 </head>
 <body data-tab="lessons" data-site="teacher">
-<script src="nav.js?v=202612271310"></script>
+<script src="nav.js?v=202612271400"></script>
 <div class="wrap">
   <h1>📝 과목 활동 기록</h1>
   <div class="muted" id="sub">과목을 고르고 단원을 누르면 학생들이 제출한 답을 활동별로 봐요.</div>
@@ -77,11 +77,12 @@ h1{font-family:'Jua';font-weight:400;font-size:30px;margin:6px 0 2px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="firebase-config.js?v=202612271310"></script>
-<script src="calendar.js?v=202612271310"></script>
-<script src="books.js?v=202612271310"></script>
-<script src="subjects.js?v=202612271310"></script>
-<script src="moral8-data.js?v=202612271315"></script>
+<script src="firebase-config.js?v=202612271400"></script>
+<script src="calendar.js?v=202612271400"></script>
+<script src="books.js?v=202612271400"></script>
+<script src="subjects.js?v=202612271400"></script>
+<script src="moral-data.js?v=202612271400"></script>
+<script src="moral8-data.js?v=202612271400"></script>
 <script>
 const $=id=>document.getElementById(id);
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('on'),2400)}
@@ -89,14 +90,22 @@ function tm(ts){if(!ts)return '';const d=new Date(ts);return `${d.getMonth()+1}/
 let db=null,auth=null;
 try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database();auth=firebase.auth()}catch(e){}
 if(!db)$('warn').innerHTML='<div class="notice err">⚠️ 파이어베이스에 연결하지 못했어요.</div>';
-let DATA={},HID={},OFF={},OFFALL={},OWNER=null,USER=null,ACT=ALL_ACTS[0].id,Q=0;
+/* 지금 보는 단원 (주소로 정해져요) */
+let UNIT=MORAL[0],ALL_ACTS=[],UNIT_SUBJ=null,UNIT_INFO=null;
+function setUnit(id){
+  UNIT=MORAL.find(u=>u.id===id)||UNIT;
+  ALL_ACTS=UNIT.acts.map(a=>({id:a.id,name:a.tab+' · '+a.title.replace(/^.*?· /,''),label:a.id==='book'?a.tab:'',book:a.book||'',q:a.q}));
+  UNIT_SUBJ=SUBJ.find(s=>s.units.some(u=>u.id===UNIT.id));UNIT_INFO=UNIT_SUBJ.units.find(u=>u.id===UNIT.id);
+  DATA=ALLDATA[UNIT.id]||{};HID=ALLHID[UNIT.id]||{};OFF=OFFALL[UNIT.id]||{};
+}
+let ALLDATA={},ALLHID={},DATA={},HID={},OFF={},OFFALL={},OWNER=null,USER=null,ACT='book',Q=0;
+setUnit(MORAL[0].id);
 /* 주소: #과목id → 과목 목록, #u-단원id 또는 #u-단원id/활동id → 활동 기록 */
-const UNIT_SUBJ=SUBJ.find(s=>s.units.some(u=>u.id===UNIT.id)), UNIT_INFO=UNIT_SUBJ.units.find(u=>u.id===UNIT.id);
 function parseHash(){
   const h=location.hash.slice(1);
   const m=h.match(/^u-([\w-]+)(?:\/([\w-]+))?$/);
-  if(m&&m[1]===UNIT.id){if(m[2]&&ALL_ACTS.some(a=>a.id===m[2]))ACT=m[2];return 'unit'}
-  if(ALL_ACTS.some(a=>a.id===h)){ACT=h;return 'unit'}   /* 예전 주소(#l1)도 열리게 */
+  if(m&&MORAL.some(u=>u.id===m[1])){if(m[1]!==UNIT.id){ACT='book';Q=0}setUnit(m[1]);if(m[2]&&ALL_ACTS.some(a=>a.id===m[2]))ACT=m[2];return 'unit'}
+  if(/^(book|l[1-4]|end)$/.test(h)){setUnit('moral8');ACT=h;return 'unit'}   /* 예전 주소(#l1)는 8단원 */
   return 'subj';
 }
 let VIEW=parseHash();
@@ -106,7 +115,7 @@ function drawSubj(){
   $('tabs').innerHTML=SUBJ.map(s=>`<button class="stab ${s===S?'on':''}" data-id="${s.id}" style="${s===S?`background:${s.c}`:''}"><span class="c" style="background:${s===S?'#fff':s.c}"></span>${s.n}</button>`).join('');
   $('tabs').querySelectorAll('.stab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.id});
   $('ulist').innerHTML=S.units.length?`<div class="units">${S.units.map(u=>{
-      const n=u.id===UNIT.id?Object.values(DATA).reduce((t,a)=>t+Object.keys(a||{}).filter(k=>isNum(k)).length,0):0;
+      const n=Object.values(ALLDATA[u.id]||{}).reduce((t,a)=>t+Object.keys(a||{}).filter(k=>isNum(k)).length,0);
       const off=!!(OFFALL[u.id]&&OFFALL[u.id]._unit);
       return `<a class="unit ${off?'off':''}" href="#u-${u.id}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><span class="cnt">제출 ${n}건</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">활동 기록 보기 →</span><button class="vt ${off?'off':''}" data-u="${u.id}" ${isOwner()?'':'disabled title="선생님 계정으로 로그인해야 해요"'}>${off?'🙈 학생에게 숨김':'👁 학생에게 보임'}</button></a>`}).join('')}</div>`
     :`<div class="card empty"><div class="big">🌱</div><div style="font-family:Jua;font-size:22px">${esc(S.n)} 활동은 아직 없어요</div><div style="margin-top:6px">새 단원을 만들면 여기에 나와요.</div></div>`;
@@ -129,9 +138,9 @@ window.addEventListener('hashchange',show);
 const isOwner=()=>USER&&OWNER&&USER.uid===OWNER;
 if(db){
   watchRoster(db,()=>draw());
-  db.ref(`lessons/${UNIT.id}`).on('value',s=>{DATA=s.val()||{};$('live').textContent='● 실시간 반영 중';draw()},
+  db.ref('lessons').on('value',s=>{ALLDATA=s.val()||{};DATA=ALLDATA[UNIT.id]||{};$('live').textContent='● 실시간 반영 중';draw()},
     ()=>{$('warn').innerHTML='<div class="notice err">⚠️ 기록을 불러오지 못했어요. 파이어베이스 데이터베이스 규칙에 lessons 항목을 넣었는지 확인해 주세요.</div>'});
-  db.ref(`lessons_hidden/${UNIT.id}`).on('value',s=>{HID=s.val()||{};draw()},()=>{});
+  db.ref('lessons_hidden').on('value',s=>{ALLHID=s.val()||{};HID=ALLHID[UNIT.id]||{};draw()},()=>{});
   db.ref('lessons_off').on('value',s=>{OFFALL=s.val()||{};OFF=OFFALL[UNIT.id]||{};draw()},()=>{});
   db.ref('materials/owner').on('value',s=>{OWNER=s.val();drawLogin();draw()},()=>{});
 }
@@ -152,7 +161,7 @@ function draw(){
   $('visbar').innerHTML=`<span>학생 화면에서 이 단원은 <b>${uoff?'🙈 숨김':'👁 보임'}</b></span> <button class="vt ${uoff?'off':''}" id="vU" style="margin-top:0" ${dis}>${uoff?'보이게 하기':'숨기기'}</button>`;
   $('vU').onclick=()=>setOff(UNIT.id,'_unit',!uoff);
   $('acts').querySelectorAll('.act').forEach(b=>b.onclick=()=>{ACT=b.dataset.id;Q=0;history.replaceState(null,'','#u-'+UNIT.id+'/'+ACT);draw()});
-  $('pv').href='moral8.html#p-'+ACT;
+  $('pv').href=`moral.html?u=${UNIT.id}#p-${ACT}`;
   const got=STUDENTS.filter(n=>d[n]&&d[n].a);
   $('cnt').textContent=`${got.length}/${STUDENTS.length}`;
   const miss=STUDENTS.filter(n=>!got.includes(n));
@@ -175,8 +184,8 @@ function sheetFor(A){
   return XLSX.utils.aoa_to_sheet([head,...rows]);
 }
 const safe=s=>s.replace(/[\\\/\?\*\[\]:]/g,'').slice(0,31);
-$('xlsOne').onclick=()=>{const A=act(),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheetFor(A),safe(A.name));XLSX.writeFile(wb,`도덕8단원_${safe(A.name)}.xlsx`)};
-$('xlsAll').onclick=()=>{const wb=XLSX.utils.book_new();ALL_ACTS.forEach((A,i)=>XLSX.utils.book_append_sheet(wb,sheetFor(A),safe(`${i+1} ${A.name}`)));XLSX.writeFile(wb,'도덕8단원_전체.xlsx')};
+$('xlsOne').onclick=()=>{const A=act(),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,sheetFor(A),safe(A.name));XLSX.writeFile(wb,`도덕${UNIT_INFO.u}_${safe(A.name)}.xlsx`)};
+$('xlsAll').onclick=()=>{const wb=XLSX.utils.book_new();ALL_ACTS.forEach((A,i)=>XLSX.utils.book_append_sheet(wb,sheetFor(A),safe(`${i+1} ${A.name}`)));XLSX.writeFile(wb,`도덕${UNIT_INFO.u}_전체.xlsx`)};
 $('backS').onclick=()=>{location.hash=UNIT_SUBJ.id};
 show();
 </script>

@@ -8,7 +8,14 @@ const SUBJ=[
  {id:'soc',n:'사회',c:'#c0812a',units:[]},
  {id:'sci',n:'과학',c:'#2e8f6b',units:[]},
  {id:'moral',n:'도덕',c:'#3d6fb8',units:[
-   {id:'moral8',u:'8단원',t:'우리들의 인공지능 로봇 이야기',d:'이야기 읽고 생각 나누기',h:'moral8.html'}]},
+   {id:'moral1',u:'1단원',t:'내 삶의 주인이 되는 나',d:'책 읽고 생각 나누기',h:'moral.html?u=moral1'},
+   {id:'moral2',u:'2단원',t:'반성과 성찰로 성장하는 나',d:'책 읽고 생각 나누기',h:'moral.html?u=moral2'},
+   {id:'moral3',u:'3단원',t:'함께 사는 세상, 봉사하는 우리',d:'책 읽고 생각 나누기',h:'moral.html?u=moral3'},
+   {id:'moral4',u:'4단원',t:'우리 스스로 만드는 따뜻한 세상',d:'책 읽고 생각 나누기',h:'moral.html?u=moral4'},
+   {id:'moral5',u:'5단원',t:'모두에게 인권을',d:'책 읽고 생각 나누기',h:'moral.html?u=moral5'},
+   {id:'moral6',u:'6단원',t:'공동체를 정의롭게!',d:'책 읽고 생각 나누기',h:'moral.html?u=moral6'},
+   {id:'moral7',u:'7단원',t:'지구의 내일을 심는 우리',d:'책 읽고 생각 나누기',h:'moral.html?u=moral7'},
+   {id:'moral8',u:'8단원',t:'우리들의 인공지능 로봇 이야기',d:'책 읽고 생각 나누기',h:'moral.html?u=moral8'}]},
  {id:'eng',n:'영어',c:'#2f8fb8',units:[]},
  {id:'prac',n:'실과',c:'#5f8a2e',units:[]}
 ];
