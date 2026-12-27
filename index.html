@@ -39,20 +39,26 @@ textarea.ans{min-height:130px;line-height:1.8;font-size:19px}
 .sent{font-family:'Jua';color:var(--ok)}
 .holiday{text-align:center;padding:40px 10px}
 .holiday .big{font-size:70px}
+/* 주제 · 이번 주 그림책 */
+.theme{margin-top:14px;background:var(--soft);border-radius:12px;padding:8px 14px;font-size:17px;line-height:1.6}
+.theme b{font-family:'Jua';font-weight:400;color:var(--read)}
+.wkb{display:flex;flex-direction:column;gap:10px;align-items:center}
+.wkb .btn{text-decoration:none;font-size:20px}
+.wkn{color:var(--muted);font-size:17px}
 @media (max-width:640px){.book{flex-direction:column;text-align:center}.timer{margin-left:0}}
 </style>
 </head>
 <body data-tab="reading" data-site="student">
-<script src="nav.js?v=202611291840"></script>
+<script src="nav.js?v=202612271230"></script>
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="firebase-config.js?v=202611291840"></script>
-<script src="calendar.js?v=202611291840"></script>
-<script src="books.js?v=202611291840"></script>
-<script src="idioms.js?v=202611291840"></script>
+<script src="firebase-config.js?v=202612271230"></script>
+<script src="calendar.js?v=202612271230"></script>
+<script src="books.js?v=202612271230"></script>
+<script src="idioms.js?v=202612271230"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
@@ -114,8 +120,12 @@ async function main(){
   if(PREVIEW){$('pv').onclick=()=>{if(i>0)location.hash='#p'+DATES[i-1].replace(/-/g,'')};$('nx').onclick=()=>{if(i<DATES.length-1)location.hash='#p'+DATES[i+1].replace(/-/g,'')};}
   else $('chg').onclick=()=>{LS.del('reading-num');NUM=null;login()};
   if(!b){
-    const isXmas=/-12-25$/.test(DATE), why=HOLIDAYS[DATE]||OFF_DAYS[DATE]||'';
-    $('body').innerHTML=`<div class="card holiday"><div class="big">${isXmas?'🎄':'☕'}</div><h2 style="font-family:Jua;font-weight:400">${isXmas?'성탄절 · 쉬는 날':why?esc(why)+' · 쉬는 날':'오늘은 아침독서가 없는 날이에요'}</h2><div class="muted">아침독서는 학기 중 평일마다 해요. (1학기 ${nice(TERM_DAYS[0][0])}~${nice(TERM_DAYS[0].at(-1))}, 2학기 ${nice(TERM_DAYS[1][0])}~${nice(TERM_DAYS[1].at(-1))})</div></div>`;
+    const isXmas=/-12-25$/.test(DATE), why=HOLIDAYS[DATE]||OFF_DAYS[DATE]||'', school=TERM_DAYS.flat().includes(DATE);
+    const mon=mondayOf(DATE), wk=DATES.filter(d=>mondayOf(d)===mon);
+    $('body').innerHTML=(school?idiomCardHTML(DATE):'')+`<div class="card holiday"><div class="big">${isXmas?'🎄':school?'📖':'☕'}</div><h2 style="font-family:Jua;font-weight:400">${isXmas?'성탄절 · 쉬는 날':why?esc(why)+' · 쉬는 날':school?'오늘은 새 그림책이 없는 날이에요':'오늘은 아침독서가 없는 날이에요'}</h2>
+      ${school&&wk.length?`<div class="muted" style="margin-bottom:12px">이번 주 그림책이에요. 아직 못 쓴 생각이 있으면 눌러서 이어 써요.</div>
+      <div class="wkb">${wk.map(d=>{const x=SCHED[d];return d<=DATE?`<a class="btn" href="#d${d.replace(/-/g,'')}">${x.e} ${esc(x.t)}</a>`:`<span class="wkn">${x.e} ${esc(x.t)} · ${nice(d)}</span>`}).join('')}</div>`
+      :`<div class="muted">그림책은 학기 중 한 주에 ${READ_DAYS.length}권씩 읽어요.</div>`}</div>`;
     return;
   }
   bindTimer();
@@ -123,7 +133,9 @@ async function main(){
    <div class="card">
      <div class="book"><div class="cover">${b.e}</div>
        <div><div class="t">${esc(b.t)}</div><div class="a">${esc(byline(b))}</div><div class="i">${esc(b.i)}</div></div></div>
-     <div class="plot"><span class="step">① 줄거리 읽기 · 약 4분</span>${b.s.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+     <div class="theme"><b>🧭 ${esc(b.w)}</b> · ${esc(b.wq)}</div>
+     <div class="plot"><span class="step">① 그림책 만나기 · 약 4분</span>${b.s.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+     <div class="muted" style="font-size:16px;margin-top:10px">📖 뒷이야기는 그림책에서 확인해요. 글뿐 아니라 그림도 찬찬히 살펴보세요.</div>
    </div>
    <div class="card"><h3>💭 ② 생각 쓰기 · 약 6분</h3>
      <div class="muted" style="font-size:16px;margin:-4px 0 14px">세 질문에 내 생각을 써요. 정답은 없어요! 질문마다 <b>두 문장 이상</b>, 까닭도 함께 써 보세요.</div>

@@ -213,6 +213,8 @@ const SAY_M = [
 ['모든 길은 로마로 통한다.','방법은 달라도 결국 같은 목표에 이를 수 있다.','풀이 방법은 달라도 답은 같아. 모든 길은 로마로 통해!']
 ];
 
+/* 오늘의 한마디는 그림책이 없는 날에도 수업일마다 나와요 */
+const SAY_DAYS=TERM_DAYS.flat();
 /* ---------- 네 종류를 고루 섞어 순서 만들기 ---------- */
 function _mk(){
   const G=SAY_G.map(x=>({k:'고사성어',w:x[0],han:x[1],h:x[2].split(',').map(s=>{const p=s.trim().split(' ');const e=p.pop();return [null,p.join(' '),e]}),m:x[3],s:x[4],e:x[5],at:x[6]}));
@@ -225,15 +227,15 @@ function _mk(){
   const PAT='GPQGPMGQPG', seq=[]; let i=0;
   while(Object.values(pools).some(a=>a.length)){const t=PAT[i++%PAT.length];if(pools[t].length)seq.push(pools[t].shift())}
   /* 날짜가 정해진 것은 그날(쉬는 날이면 다음 수업일) 자리에 끼워 넣어요 */
-  const out=seq.slice(0,DATES.length);
+  const out=seq.slice(0,SAY_DAYS.length);
   pinned.sort((a,b)=>a.at<b.at?-1:1).forEach(p=>{
-    const key=SCHOOL_YEAR+'-'+p.at; let idx=DATES.findIndex(d=>d>=key); if(idx<0) idx=DATES.length-1;
+    const key=SCHOOL_YEAR+'-'+p.at; let idx=SAY_DAYS.findIndex(d=>d>=key); if(idx<0) idx=SAY_DAYS.length-1;
     out.splice(idx,0,p);
   });
-  return out.slice(0,DATES.length);
+  return out.slice(0,SAY_DAYS.length);
 }
 const SAY_LIST=_mk();
-const IDIOMS={}; DATES.forEach((d,i)=>{if(SAY_LIST[i])IDIOMS[d]=SAY_LIST[i]});
+const IDIOMS={}; SAY_DAYS.forEach((d,i)=>{if(SAY_LIST[i])IDIOMS[d]=SAY_LIST[i]});
 
 /* 화면에 넣을 '오늘의 한마디' 카드 (학생·교사 화면 공통) */
 const SAY_ICON={'고사성어':'📜','속담':'🌾','명언':'🌟','격언':'💡'};
