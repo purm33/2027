@@ -74,10 +74,8 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
         <div class="row"><span class="lab"></span><button class="btn" id="gcAdd">＋ 칸 추가</button><button class="btn" id="tplSave">⭐ 이 칸 저장해 두기</button></div>
         <div class="row hidden" id="tplRow"><span class="lab">⭐ 저장한 칸</span><span id="tplList" style="display:flex;gap:8px;flex-wrap:wrap"></span></div>
         <div class="muted" style="font-size:15px">🙋 모둠원마다 이 칸들이 모두 생겨서 <b>각자</b> 써요.</div>
-        <div class="row"><span class="lab">모둠 수</span><select id="ngn"></select><span class="muted" style="font-size:14px">학생이 판에 들어와 직접 모둠을 골라요</span></div>
-        <div class="row"><label class="chk"><input type="checkbox" id="nconcl" checked> 맨 아래에 <b>'우리 모둠 결론'</b> 칸 (모둠원 모두 함께 써요)</label></div>
       </div>
-      <div class="row"><label class="chk"><input type="checkbox" id="nopen" checked> 만들자마자 학생에게 열기</label>
+      <div class="row">
         <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="nCancel">취소</button><button class="btn solid" id="nMake">만들기</button></span></div>
     </div>
 
@@ -99,7 +97,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 <script src="firebase-config.js?v=202612271400"></script>
 <script src="calendar.js?v=202612271400"></script>
 <script src="books.js?v=202612271400"></script>
-<script src="board-core.js?v=202612271630"></script>
+<script src="board-core.js?v=202612271700"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
@@ -148,15 +146,14 @@ function drawTpl(){const L=Object.entries(TPL).filter(([k,v])=>v&&v.cols);$('tpl
 const splitCols=s=>String(s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
 $('tplSave').onclick=async()=>{if(!need())return;const cols=colList();if(!cols.length){toast('칸 이름을 먼저 적어 주세요');return}
   try{await db.ref('boards/tpl').push().set({name:cols.join(' · '),cols});toast('저장했어요. 다음에 눌러서 바로 쓸 수 있어요 ⭐')}catch(e){toast('저장하지 못했어요')}};
-$('ngn').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('');
 $('newBtn').onclick=()=>{$('newCard').classList.toggle('hidden');drawCols();drawTpl();$('nt').focus()};
 $('nCancel').onclick=()=>$('newCard').classList.add('hidden');
 $('nMake').onclick=async()=>{
   if(!need())return;const t=$('nt').value.trim();if(!t){toast('주제를 적어 주세요');return}
-  const m={type:NT,t,d:$('nd').value.trim(),state:$('nopen').checked?'open':'off',ts:firebase.database.ServerValue.TIMESTAMP};
+  const m={type:NT,t,d:$('nd').value.trim(),state:'off',ts:firebase.database.ServerValue.TIMESTAMP};
   if(NT==='wall'){m.lay=NL;m.showNum=$('nnum').checked;if(NL==='cols'){m.cols=splitCols($('ncols').value);if(m.cols.length<2){toast('칸 이름을 두 개 이상 적어 주세요');return}}}
-  else{m.cols=colList();m.concl=$('nconcl').checked;m.gn=+$('ngn').value;m.each=true;if(!m.cols.length){toast('칸 이름을 하나 이상 적어 주세요');return}}
-  try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';GC=['',''];toast(m.state==='open'?'판을 만들고 학생에게 열었어요 🟢':'판을 만들었어요 (준비 중)');location.hash='b-'+r.key}
+  else{m.cols=colList();m.each=true;if(!m.cols.length){toast('칸 이름을 하나 이상 적어 주세요');return}}
+  try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';GC=['',''];toast('판을 만들었어요. 학생에게 보이려면 🟢 열림을 눌러 주세요');location.hash='b-'+r.key}
   catch(e){toast('만들지 못했어요. 로그인과 데이터베이스 규칙을 확인해 주세요')}
 };
 
@@ -176,7 +173,7 @@ function drawList(){
   B.querySelectorAll('[data-del]').forEach(b=>twice(b,'정말 삭제?',()=>delBoard(b.dataset.del)));
 }
 async function setState(id,s){if(!need())return;try{await db.ref(`boards/meta/${id}/state`).set(s);toast({off:'판을 학생 화면에서 내렸어요',open:'학생에게 열었어요 🟢',lock:'잠갔어요. 이제 읽기만 돼요 🔒'}[s])}catch(e){toast('바꾸지 못했어요')}}
-async function copyBoard(id){if(!need())return;const m=Object.assign({},META[id]);m.t=m.t+' (복사)';m.state='off';if(m.type==='group')m.each=true;m.ts=firebase.database.ServerValue.TIMESTAMP;const r=db.ref('boards/meta').push();await r.set(m);toast('내용은 비우고 판을 복사했어요. 주제를 고쳐 쓰고 열어 주세요.');location.hash='b-'+r.key}
+async function copyBoard(id){if(!need())return;const m=Object.assign({},META[id]);m.t=m.t+' (복사)';m.state='off';if(m.type==='group'){m.each=true;delete m.concl;delete m.gn}m.ts=firebase.database.ServerValue.TIMESTAMP;const r=db.ref('boards/meta').push();await r.set(m);toast('내용은 비우고 판을 복사했어요. 주제를 고쳐 쓰고 열어 주세요.');location.hash='b-'+r.key}
 async function delBoard(id){if(!need())return;const up={};['meta','cards','likes','hidden','gtext','claim','typing','members'].forEach(p=>up[`${p}/${id}`]=null);
   try{await db.ref('boards').update(up);toast('판을 삭제했어요');if(location.hash==='#b-'+id)location.hash=''}catch(e){toast('삭제하지 못했어요')}}
 twice($('wipe'),'정말 모두 지울까요? 한 번 더!',async()=>{if(!need())return;const up={};['meta','cards','likes','hidden','gtext','claim','typing','members'].forEach(p=>up[p]=null);try{await db.ref('boards').update(up);toast('모든 판을 지웠어요 🧹')}catch(e){toast('지우지 못했어요')}});

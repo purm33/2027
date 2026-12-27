@@ -19,7 +19,7 @@ const bDate=ts=>{if(!ts)return '';const d=new Date(ts);return `${d.getFullYear()
 const STATE_TXT={off:'⏸ 준비 중',open:'🟢 열림',lock:'🔒 잠김'};
 /* 판에 들어갈 칸 목록 (모둠판은 결론 칸 포함) */
 function boardSlots(m){const L=(m.each?[]:m.cols||[]).map((n,i)=>({k:String(i),n}));if(m.type==='group'&&m.concl)L.push({k:CONCL,n:'🤝 우리 모둠 결론',shared:true});return L}
-/* 모둠 수 (판을 만들 때 정해요, 기본 6) · 모둠원 번호 목록 */
+/* 모둠 수 (우리 반은 6모둠. 바뀌면 아래 6을 고쳐요. gn·concl은 예전 판에만 있어요) · 모둠원 번호 목록 */
 const groupCount=m=>Math.min(10,Math.max(2,+((m||{}).gn)||6));
 /* 각자 쓰는 판: 칸 열쇠, 모둠원 + 글을 남긴 번호 */
 const eachKey=(n,i)=>`m${n}-${i}`;
