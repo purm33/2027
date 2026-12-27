@@ -36,6 +36,14 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 .grp input{flex:1;min-width:0}
 .ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:14px}
 @media (max-width:640px){.ggrid{grid-template-columns:1fr}}
+.gcs{flex:1;display:flex;gap:8px;flex-wrap:wrap}
+.gc{display:flex;align-items:center;gap:4px;border:2px solid var(--line);border-radius:12px;background:#fff;padding:2px 6px 2px 10px}
+.gc i{font-style:normal;font-family:'Jua';color:#f0743a}
+.gc input[type=text]{border:0;padding:5px 4px;width:150px;outline:none;background:none}
+.gc:focus-within{border-color:#f0743a}
+.gc button,.tp button.x{border:0;background:none;color:var(--muted);font-size:16px;padding:2px 6px}
+.tp{display:inline-flex;align-items:center;border:2px solid var(--line);border-radius:999px;background:#fff;padding:1px 4px 1px 10px}
+.tp button{border:0;background:none;font-family:'Jua';font-size:15px}
 .login{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:15px}
 .bigscreen{background:#fbf6ec;position:fixed;inset:0;z-index:30;overflow:auto;padding:20px 28px}
 .bigscreen .site-nav{display:none}
@@ -62,8 +70,9 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
         <div class="row"><label class="chk"><input type="checkbox" id="nnum"> 학생 화면에도 카드에 번호 보이기</label></div>
       </div>
       <div id="optGroup" class="hidden">
-        <div class="row"><span class="lab">틀</span><select id="ntpl"></select><button class="btn" id="tplSave">이 칸으로 새 틀 저장</button><button class="btn hidden" id="tplDel">이 틀 지우기</button></div>
-        <div class="row"><span class="lab">칸 이름</span><input type="text" class="wide" id="gcols" placeholder="쉼표로 나눠요"></div>
+        <div class="row" style="align-items:flex-start"><span class="lab" style="padding-top:8px">칸</span><div class="gcs" id="gcs"></div></div>
+        <div class="row"><span class="lab"></span><button class="btn" id="gcAdd">＋ 칸 추가</button><button class="btn" id="tplSave">⭐ 이 칸 저장해 두기</button></div>
+        <div class="row hidden" id="tplRow"><span class="lab">⭐ 저장한 칸</span><span id="tplList" style="display:flex;gap:8px;flex-wrap:wrap"></span></div>
         <div class="muted" style="font-size:15px">🙋 모둠원마다 이 칸들이 모두 생겨서 <b>각자</b> 써요.</div>
         <div class="row"><span class="lab">모둠 수</span><select id="ngn"></select><span class="muted" style="font-size:14px">학생이 판에 들어와 직접 모둠을 골라요</span></div>
         <div class="row"><label class="chk"><input type="checkbox" id="nconcl" checked> 맨 아래에 <b>'우리 모둠 결론'</b> 칸 (모둠원 모두 함께 써요)</label></div>
@@ -90,7 +99,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 <script src="firebase-config.js?v=202612271400"></script>
 <script src="calendar.js?v=202612271400"></script>
 <script src="books.js?v=202612271400"></script>
-<script src="board-core.js?v=202612271610"></script>
+<script src="board-core.js?v=202612271630"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
@@ -118,25 +127,36 @@ let NT='wall',NL='grid';
 const seg=(id,cb)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)});
 seg('ntype',v=>{NT=v;$('optWall').classList.toggle('hidden',v!=='wall');$('optGroup').classList.toggle('hidden',v!=='group')});
 seg('nlay',v=>{NL=v;$('colsRow').classList.toggle('hidden',v!=='cols')});
-const allTpl=()=>[...BOARD_TPL,...Object.entries(TPL).map(([k,v])=>({id:'u-'+k,key:k,name:'⭐ '+v.name,cols:v.cols||[]}))];
-function fillTpl(keep){const L=allTpl(),cur=keep||$('ntpl').value;
-  $('ntpl').innerHTML=L.map(t=>`<option value="${t.id}">${bEsc(t.name)}</option>`).join('');
-  if(L.some(t=>t.id===cur))$('ntpl').value=cur;pickTpl()}
-function pickTpl(){const t=allTpl().find(x=>x.id===$('ntpl').value);if(t)$('gcols').value=t.cols.join(', ');$('tplDel').classList.toggle('hidden',!(t&&t.key))}
-$('ntpl').onchange=pickTpl;
+/* 모둠 토론판의 칸: 선생님이 직접 적어요 (1~8칸) */
+const GC_MAX=8;let GC=['',''];
+function drawCols(focus){
+  $('gcs').innerHTML=GC.map((v,i)=>`<span class="gc"><i>${i+1}</i><input type="text" data-i="${i}" maxlength="20" value="${bEsc(v)}" placeholder="칸 이름"><button data-x="${i}" title="이 칸 빼기" ${GC.length<2?'disabled':''}>✕</button></span>`).join('');
+  $('gcAdd').disabled=GC.length>=GC_MAX;
+  $('gcs').querySelectorAll('input').forEach(t=>{t.oninput=()=>{GC[+t.dataset.i]=t.value};
+    t.onkeydown=e=>{if(e.key!=='Enter'||e.isComposing)return;e.preventDefault();const i=+t.dataset.i;if(i<GC.length-1)$('gcs').querySelectorAll('input')[i+1].focus();else addCol()}});
+  $('gcs').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{GC.splice(+b.dataset.x,1);drawCols()});
+  if(focus!=null)$('gcs').querySelectorAll('input')[focus].focus();
+}
+function addCol(){if(GC.length>=GC_MAX){toast(`칸은 ${GC_MAX}개까지 만들 수 있어요`);return}GC.push('');drawCols(GC.length-1)}
+$('gcAdd').onclick=addCol;
+const colList=()=>GC.map(x=>x.trim()).filter(Boolean);
+/* 저장해 둔 칸 */
+function drawTpl(){const L=Object.entries(TPL).filter(([k,v])=>v&&v.cols);$('tplRow').classList.toggle('hidden',!L.length);
+  $('tplList').innerHTML=L.map(([k,v])=>`<span class="tp"><button data-use="${k}">${bEsc(v.cols.join(' · '))}</button><button class="x" data-rm="${k}" title="저장한 칸 지우기">✕</button></span>`).join('');
+  $('tplList').querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>{GC=TPL[b.dataset.use].cols.slice(0,GC_MAX);drawCols()});
+  $('tplList').querySelectorAll('[data-rm]').forEach(b=>twice(b,'지울까요?',async()=>{if(!need())return;try{await db.ref('boards/tpl/'+b.dataset.rm).remove();toast('저장한 칸을 지웠어요')}catch(e){toast('지우지 못했어요')}}))}
 const splitCols=s=>String(s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
-$('tplSave').onclick=async()=>{if(!need())return;const cols=splitCols($('gcols').value);if(cols.length<2){toast('칸을 두 개 이상 적어 주세요');return}
-  const r=db.ref('boards/tpl').push();await r.set({name:cols.join(' · '),cols});fillTpl('u-'+r.key);toast('새 틀을 저장했어요 ⭐')};
-twice($('tplDel'),'정말 지울까요?',async()=>{if(!need())return;const t=allTpl().find(x=>x.id===$('ntpl').value);if(t&&t.key){await db.ref('boards/tpl/'+t.key).remove();fillTpl();toast('틀을 지웠어요')}});
+$('tplSave').onclick=async()=>{if(!need())return;const cols=colList();if(!cols.length){toast('칸 이름을 먼저 적어 주세요');return}
+  try{await db.ref('boards/tpl').push().set({name:cols.join(' · '),cols});toast('저장했어요. 다음에 눌러서 바로 쓸 수 있어요 ⭐')}catch(e){toast('저장하지 못했어요')}};
 $('ngn').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('');
-$('newBtn').onclick=()=>{$('newCard').classList.toggle('hidden');fillTpl();$('nt').focus()};
+$('newBtn').onclick=()=>{$('newCard').classList.toggle('hidden');drawCols();drawTpl();$('nt').focus()};
 $('nCancel').onclick=()=>$('newCard').classList.add('hidden');
 $('nMake').onclick=async()=>{
   if(!need())return;const t=$('nt').value.trim();if(!t){toast('주제를 적어 주세요');return}
   const m={type:NT,t,d:$('nd').value.trim(),state:$('nopen').checked?'open':'off',ts:firebase.database.ServerValue.TIMESTAMP};
   if(NT==='wall'){m.lay=NL;m.showNum=$('nnum').checked;if(NL==='cols'){m.cols=splitCols($('ncols').value);if(m.cols.length<2){toast('칸 이름을 두 개 이상 적어 주세요');return}}}
-  else{m.cols=splitCols($('gcols').value);m.concl=$('nconcl').checked;m.gn=+$('ngn').value;m.each=true;if(!m.cols.length){toast('칸 이름을 적어 주세요');return}}
-  try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';toast(m.state==='open'?'판을 만들고 학생에게 열었어요 🟢':'판을 만들었어요 (준비 중)');location.hash='b-'+r.key}
+  else{m.cols=colList();m.concl=$('nconcl').checked;m.gn=+$('ngn').value;m.each=true;if(!m.cols.length){toast('칸 이름을 하나 이상 적어 주세요');return}}
+  try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';GC=['',''];toast(m.state==='open'?'판을 만들고 학생에게 열었어요 🟢':'판을 만들었어요 (준비 중)');location.hash='b-'+r.key}
   catch(e){toast('만들지 못했어요. 로그인과 데이터베이스 규칙을 확인해 주세요')}
 };
 
@@ -233,7 +253,7 @@ function route(force){
 window.addEventListener('hashchange',()=>route());
 if(db){
   db.ref('boards/meta').on('value',s=>{META=s.val()||{};if(VIEW==='list'){SHOWN=null}route();if(VIEW==='list')drawList()},()=>{$('warn').innerHTML='<div class="notice err">⚠️ 판을 불러오지 못했어요. 파이어베이스 데이터베이스 규칙에 boards 항목을 넣었는지 확인해 주세요.</div>'});
-  db.ref('boards/tpl').on('value',s=>{TPL=s.val()||{};if(!$('newCard').classList.contains('hidden'))fillTpl()},()=>{});
+  db.ref('boards/tpl').on('value',s=>{TPL=s.val()||{};drawTpl()},()=>{});
   db.ref('materials/owner').on('value',s=>{OWNER=s.val();drawLogin()},()=>{});
   watchCounts();
 }
