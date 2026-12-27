@@ -13,7 +13,7 @@ const BOARD_TPL=[
   {id:'debate',name:'주장 · 근거 · 반론 · 결론',cols:['주장','근거','반론','결론']},
   {id:'proscons',name:'찬성 · 반대 · 나의 생각',cols:['찬성 의견','반대 의견','나의 생각']},
   {id:'problem',name:'문제 · 원인 · 해결책',cols:['문제','원인','해결책','실천 약속']},
-  {id:'goodbad',name:'좋은 점 · 걱정되는 점 · 아이디어',cols:['좋은 점','걱정되는 점','새로운 아이디어']},
+  {id:'goodbad',name:'내 의견 · 장점 · 단점 · 수정된 의견',cols:['내 의견','장점','단점','수정된 의견']},
   {id:'kwl',name:'알고 있는 것 · 알게 된 것 · 더 궁금한 것',cols:['알고 있는 것','알게 된 것','더 궁금한 것']},
   {id:'gather',name:'모둠 의견 모으기 (내 의견 · 까닭)',cols:['내 의견','까닭']}
 ];
@@ -89,7 +89,7 @@ function groupHTML(m,g,members,text,claim,typing,o){
       </div>`}).join('')}</div></div>`;
 }
 /* ---------- 각자 쓰는 모둠 토론판: 모둠원마다 자기 칸을 모두 써요 ---------- */
-const eachHint=c=>/찬성/.test(c)?'찬성하는 까닭을 생각해 써요.':/반대/.test(c)?'반대하는 까닭을 생각해 써요.':/까닭|근거|이유/.test(c)?'왜냐하면 ~':/의견|주장|생각/.test(c)?'나는 ~라고 생각해요.':'여기에 내 생각을 써요.';
+const eachHint=c=>/수정/.test(c)?'장점과 단점을 생각해 보고 고친 의견을 써요.':/장점/.test(c)?'이 의견의 좋은 점을 써요.':/단점/.test(c)?'이 의견의 아쉬운 점이나 걱정되는 점을 써요.':/찬성/.test(c)?'찬성하는 까닭을 생각해 써요.':/반대/.test(c)?'반대하는 까닭을 생각해 써요.':/까닭|근거|이유/.test(c)?'왜냐하면 ~':/의견|주장|생각/.test(c)?'나는 ~라고 생각해요.':'여기에 내 생각을 써요.';
 function eachHTML(m,g,members,text,typing,o){
   const T=text||{},Y=typing||{},P=eachPeople(members,T),me=o.edit&&o.member?String(o.me):null;
   const person=n=>{const mine=n===me;return `<div class="gper ${mine?'mine':''}"><div class="gph">${mine?`✍️ 나 (${bEsc(n)}번)`:`💬 ${bEsc(n)}번`}${eachDone(m,n,T)?' <span class="gok">✓ 다 썼어요</span>':''}</div>
