@@ -5,16 +5,17 @@
      cards/판id/카드id {n:번호, c:글, col:칸, clr:색, x, y, ts}     ← 전체 포스트잇판
      likes/판id/카드id/번호 = true · hidden/판id/카드id = true
      gtext/판id/모둠/칸 {n, c, ts} · claim/판id/모둠/칸 = 번호 · typing/판id/모둠/칸 = 번호   ← 모둠 토론판
-     members/판id/모둠/번호 = true (학생이 판마다 직접 고른 모둠) · tpl/틀id {name, cols, each}
+     members/판id/모둠/번호 = true (학생이 판마다 직접 고른 모둠) · tpl/틀id {name, cols}
      each 판의 칸 이름: gtext/판id/모둠/m번호-칸순서 (예: m7-0 = 7번의 첫째 칸)
    ================================================================ */
+/* 모든 틀은 모둠원마다 모든 칸을 각자 써요 (판을 만들 때 meta.each=true). each가 없는 예전 판은 칸을 한 명씩 맡는 방식 그대로 보여요 */
 const BOARD_TPL=[
   {id:'debate',name:'주장 · 근거 · 반론 · 결론',cols:['주장','근거','반론','결론']},
-  {id:'proscons',name:'찬성 · 반대 · 우리 생각',cols:['찬성 의견','반대 의견','우리 모둠 생각']},
+  {id:'proscons',name:'찬성 · 반대 · 나의 생각',cols:['찬성 의견','반대 의견','나의 생각']},
   {id:'problem',name:'문제 · 원인 · 해결책',cols:['문제','원인','해결책','실천 약속']},
   {id:'goodbad',name:'좋은 점 · 걱정되는 점 · 아이디어',cols:['좋은 점','걱정되는 점','새로운 아이디어']},
   {id:'kwl',name:'알고 있는 것 · 궁금한 것 · 알게 된 것',cols:['알고 있는 것','궁금한 것','알게 된 것']},
-  {id:'gather',name:'🙋 모둠 의견 모으기 (각자 의견 · 까닭)',cols:['내 의견','까닭'],each:true}   /* each: 모둠원마다 모든 칸을 각자 써요 */
+  {id:'gather',name:'모둠 의견 모으기 (내 의견 · 까닭)',cols:['내 의견','까닭']}
 ];
 const CARD_CLR=['#fff4b8','#ffd9e2','#d6f0ff','#dcf5d6','#eadcff'];
 const CONCL='z';   /* 모둠 결론 칸 (모둠원 모두 함께 써요) */
@@ -87,16 +88,17 @@ function groupHTML(m,g,members,text,claim,typing,o){
         <div class="gfoot">${ty&&String(ty)!==String(o.me)?`<span class="typing">✏️ ${bEsc(ty)}번이 쓰는 중…</span>`:''}${t.n?`<span class="muted">마지막: ${bEsc(t.n)}번 ${bTime(t.ts)}</span>`:''}</div>
       </div>`}).join('')}</div></div>`;
 }
-/* ---------- 모둠 의견 모으기: 모둠원마다 자기 칸(의견·까닭)을 써요 ---------- */
+/* ---------- 각자 쓰는 모둠 토론판: 모둠원마다 자기 칸을 모두 써요 ---------- */
+const eachHint=c=>/찬성/.test(c)?'찬성하는 까닭을 생각해 써요.':/반대/.test(c)?'반대하는 까닭을 생각해 써요.':/까닭|근거|이유/.test(c)?'왜냐하면 ~':/의견|주장|생각/.test(c)?'나는 ~라고 생각해요.':'여기에 내 생각을 써요.';
 function eachHTML(m,g,members,text,typing,o){
   const T=text||{},Y=typing||{},P=eachPeople(members,T),me=o.edit&&o.member?String(o.me):null;
   const person=n=>{const mine=n===me;return `<div class="gper ${mine?'mine':''}"><div class="gph">${mine?`✍️ 나 (${bEsc(n)}번)`:`💬 ${bEsc(n)}번`}${eachDone(m,n,T)?' <span class="gok">✓ 다 썼어요</span>':''}</div>
     <div class="gpc">${(m.cols||[]).map((c,i)=>{const k=eachKey(n,i),t=T[k]||{};return `<div class="gslot ${mine?'mine':''}" data-slot="${k}"><div class="gsh"><b>${bEsc(c)}</b></div>
-      ${mine?`<textarea class="gta" data-ta="${k}" maxlength="500" placeholder="${i===0?'나는 ~라고 생각해요.':'왜냐하면 ~'}">${bEsc(t.c||'')}</textarea>`:`<div class="gtx">${t.c?bEsc(t.c):'<span class="muted">아직 비어 있어요</span>'}</div>`}
+      ${mine?`<textarea class="gta" data-ta="${k}" maxlength="500" placeholder="${eachHint(c)}">${bEsc(t.c||'')}</textarea>`:`<div class="gtx">${t.c?bEsc(t.c):'<span class="muted">아직 비어 있어요</span>'}</div>`}
       <div class="gfoot">${Y[k]&&!mine?`<span class="typing">✏️ 쓰는 중…</span>`:''}</div></div>`}).join('')}</div></div>`};
   const others=P.filter(n=>n!==me),z=T[CONCL]||{},yz=Y[CONCL];
   return `<div class="gboard ${o.compact?'compact':''}">
-    <div class="gh"><b>${g}모둠</b><span class="muted">${P.length?` · 의견을 다 쓴 친구 ${P.filter(n=>eachDone(m,n,T)).length} / ${P.length}명`:''}</span></div>
+    <div class="gh"><b>${g}모둠</b><span class="muted">${P.length?` · 다 쓴 친구 ${P.filter(n=>eachDone(m,n,T)).length} / ${P.length}명`:''}</span></div>
     ${me?person(me):''}
     <div class="gothers">${others.map(person).join('')||`<div class="muted" style="padding:6px 2px">${me?'모둠 친구가 들어오면 여기에 의견이 보여요.':'아직 들어온 친구가 없어요.'}</div>`}</div>
     ${m.concl?`<div class="gslots"><div class="gslot shared" data-slot="${CONCL}"><div class="gsh"><b>🤝 우리 모둠 결론</b><span class="who">모두 함께</span></div>

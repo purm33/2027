@@ -64,7 +64,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
       <div id="optGroup" class="hidden">
         <div class="row"><span class="lab">틀</span><select id="ntpl"></select><button class="btn" id="tplSave">이 칸으로 새 틀 저장</button><button class="btn hidden" id="tplDel">이 틀 지우기</button></div>
         <div class="row"><span class="lab">칸 이름</span><input type="text" class="wide" id="gcols" placeholder="쉼표로 나눠요"></div>
-        <div class="muted hidden" id="eachTip" style="font-size:15px">🙋 모둠원마다 자기 칸이 생겨서 <b>각자</b> 의견과 까닭을 써요. 맡을 칸을 고르지 않아도 돼요.</div>
+        <div class="muted" style="font-size:15px">🙋 모둠원마다 이 칸들이 모두 생겨서 <b>각자</b> 써요.</div>
         <div class="row"><span class="lab">모둠 수</span><select id="ngn"></select><span class="muted" style="font-size:14px">학생이 판에 들어와 직접 모둠을 골라요</span></div>
         <div class="row"><label class="chk"><input type="checkbox" id="nconcl" checked> 맨 아래에 <b>'우리 모둠 결론'</b> 칸 (모둠원 모두 함께 써요)</label></div>
       </div>
@@ -90,7 +90,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
 <script src="firebase-config.js?v=202612271400"></script>
 <script src="calendar.js?v=202612271400"></script>
 <script src="books.js?v=202612271400"></script>
-<script src="board-core.js?v=202612271500"></script>
+<script src="board-core.js?v=202612271550"></script>
 <script>
 const $=id=>document.getElementById(id);
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}}};
@@ -118,16 +118,15 @@ let NT='wall',NL='grid';
 const seg=(id,cb)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));cb(b.dataset.v)});
 seg('ntype',v=>{NT=v;$('optWall').classList.toggle('hidden',v!=='wall');$('optGroup').classList.toggle('hidden',v!=='group')});
 seg('nlay',v=>{NL=v;$('colsRow').classList.toggle('hidden',v!=='cols')});
-const allTpl=()=>[...BOARD_TPL,...Object.entries(TPL).map(([k,v])=>({id:'u-'+k,key:k,name:'⭐ '+v.name,cols:v.cols||[],each:!!v.each}))];
+const allTpl=()=>[...BOARD_TPL,...Object.entries(TPL).map(([k,v])=>({id:'u-'+k,key:k,name:'⭐ '+v.name,cols:v.cols||[]}))];
 function fillTpl(keep){const L=allTpl(),cur=keep||$('ntpl').value;
   $('ntpl').innerHTML=L.map(t=>`<option value="${t.id}">${bEsc(t.name)}</option>`).join('');
   if(L.some(t=>t.id===cur))$('ntpl').value=cur;pickTpl()}
-const curEach=()=>!!(allTpl().find(x=>x.id===$('ntpl').value)||{}).each;
-function pickTpl(){const t=allTpl().find(x=>x.id===$('ntpl').value);$('eachTip').classList.toggle('hidden',!(t&&t.each));if(t)$('gcols').value=t.cols.join(', ');$('tplDel').classList.toggle('hidden',!(t&&t.key))}
+function pickTpl(){const t=allTpl().find(x=>x.id===$('ntpl').value);if(t)$('gcols').value=t.cols.join(', ');$('tplDel').classList.toggle('hidden',!(t&&t.key))}
 $('ntpl').onchange=pickTpl;
 const splitCols=s=>String(s||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean).slice(0,8);
 $('tplSave').onclick=async()=>{if(!need())return;const cols=splitCols($('gcols').value);if(cols.length<2){toast('칸을 두 개 이상 적어 주세요');return}
-  const r=db.ref('boards/tpl').push();const each=curEach();await r.set({name:cols.join(' · ')+(each?' (각자 쓰기)':''),cols,each});fillTpl('u-'+r.key);toast('새 틀을 저장했어요 ⭐')};
+  const r=db.ref('boards/tpl').push();await r.set({name:cols.join(' · '),cols});fillTpl('u-'+r.key);toast('새 틀을 저장했어요 ⭐')};
 twice($('tplDel'),'정말 지울까요?',async()=>{if(!need())return;const t=allTpl().find(x=>x.id===$('ntpl').value);if(t&&t.key){await db.ref('boards/tpl/'+t.key).remove();fillTpl();toast('틀을 지웠어요')}});
 $('ngn').innerHTML=[2,3,4,5,6,7,8,9,10].map(n=>`<option ${n===6?'selected':''}>${n}</option>`).join('');
 $('newBtn').onclick=()=>{$('newCard').classList.toggle('hidden');fillTpl();$('nt').focus()};
@@ -136,7 +135,7 @@ $('nMake').onclick=async()=>{
   if(!need())return;const t=$('nt').value.trim();if(!t){toast('주제를 적어 주세요');return}
   const m={type:NT,t,d:$('nd').value.trim(),state:$('nopen').checked?'open':'off',ts:firebase.database.ServerValue.TIMESTAMP};
   if(NT==='wall'){m.lay=NL;m.showNum=$('nnum').checked;if(NL==='cols'){m.cols=splitCols($('ncols').value);if(m.cols.length<2){toast('칸 이름을 두 개 이상 적어 주세요');return}}}
-  else{m.cols=splitCols($('gcols').value);m.concl=$('nconcl').checked;m.gn=+$('ngn').value;if(curEach())m.each=true;if(!m.cols.length){toast('칸 이름을 적어 주세요');return}}
+  else{m.cols=splitCols($('gcols').value);m.concl=$('nconcl').checked;m.gn=+$('ngn').value;m.each=true;if(!m.cols.length){toast('칸 이름을 적어 주세요');return}}
   try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';toast(m.state==='open'?'판을 만들고 학생에게 열었어요 🟢':'판을 만들었어요 (준비 중)');location.hash='b-'+r.key}
   catch(e){toast('만들지 못했어요. 로그인과 데이터베이스 규칙을 확인해 주세요')}
 };
@@ -157,7 +156,7 @@ function drawList(){
   B.querySelectorAll('[data-del]').forEach(b=>twice(b,'정말 삭제?',()=>delBoard(b.dataset.del)));
 }
 async function setState(id,s){if(!need())return;try{await db.ref(`boards/meta/${id}/state`).set(s);toast({off:'판을 학생 화면에서 내렸어요',open:'학생에게 열었어요 🟢',lock:'잠갔어요. 이제 읽기만 돼요 🔒'}[s])}catch(e){toast('바꾸지 못했어요')}}
-async function copyBoard(id){if(!need())return;const m=Object.assign({},META[id]);m.t=m.t+' (복사)';m.state='off';m.ts=firebase.database.ServerValue.TIMESTAMP;const r=db.ref('boards/meta').push();await r.set(m);toast('내용은 비우고 판을 복사했어요. 주제를 고쳐 쓰고 열어 주세요.');location.hash='b-'+r.key}
+async function copyBoard(id){if(!need())return;const m=Object.assign({},META[id]);m.t=m.t+' (복사)';m.state='off';if(m.type==='group')m.each=true;m.ts=firebase.database.ServerValue.TIMESTAMP;const r=db.ref('boards/meta').push();await r.set(m);toast('내용은 비우고 판을 복사했어요. 주제를 고쳐 쓰고 열어 주세요.');location.hash='b-'+r.key}
 async function delBoard(id){if(!need())return;const up={};['meta','cards','likes','hidden','gtext','claim','typing','members'].forEach(p=>up[`${p}/${id}`]=null);
   try{await db.ref('boards').update(up);toast('판을 삭제했어요');if(location.hash==='#b-'+id)location.hash=''}catch(e){toast('삭제하지 못했어요')}}
 twice($('wipe'),'정말 모두 지울까요? 한 번 더!',async()=>{if(!need())return;const up={};['meta','cards','likes','hidden','gtext','claim','typing','members'].forEach(p=>up[p]=null);try{await db.ref('boards').update(up);toast('모든 판을 지웠어요 🧹')}catch(e){toast('지우지 못했어요')}});
