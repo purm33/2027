@@ -10,6 +10,14 @@
 :root{--accent:#3d6fb8;--soft:#e3ecf8}
 .wrap{max-width:1000px}
 h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
+.login{max-width:440px;margin:70px auto;text-align:center}
+.login .big{font-family:'Jua';font-size:30px;margin-bottom:6px}
+.login input{font-size:44px;text-align:center;font-family:'Jua';margin:14px 0}
+.login .btn{font-size:24px;padding:10px 36px}
+.who{font-family:'Jua';font-size:20px;background:#fff;border:2px solid var(--line);border-radius:999px;padding:4px 14px}
+.top{margin-bottom:0}
+.top .r{margin-left:auto;display:flex;gap:8px;align-items:center}
+[hidden]{display:none!important}
 </style>
 </head>
 <body data-tab="study" data-site="student">
@@ -18,8 +26,11 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js?v=202612271400"></script>
-<div class="wrap">
-  <h1>📖 과목별 학습</h1>
+<script src="calendar.js?v=202612271400"></script>
+<script src="books.js?v=202612271400"></script>
+<div class="wrap" id="login" hidden></div>
+<div class="wrap" id="main" hidden>
+  <div class="top"><h1>📖 과목별 학습</h1><div class="r"><span class="who" id="who"></span><button class="btn" id="chg">번호 바꾸기</button></div></div>
   <div class="muted">과목을 고르고, 오늘 배울 단원을 눌러 들어가요.</div>
   <div class="stabs" id="tabs"></div>
   <div id="list"></div>
@@ -28,6 +39,7 @@ h1{font-family:'Jua';font-weight:400;font-size:34px;margin:8px 0 4px}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let OFF={};   /* 선생님이 숨긴 단원 (lessons_off/단원/_unit) */
 let db=null;try{firebase.initializeApp(window.FIREBASE_CONFIG);db=firebase.database()}catch(e){}
 const shown=S=>S.units.filter(u=>!(OFF[u.id]&&OFF[u.id]._unit));
@@ -40,8 +52,25 @@ function draw(){
   $('list').innerHTML=U.length?`<div class="units">${U.map(u=>`<a class="unit" href="${u.h}"><span class="u" style="background:${S.c}">${esc(S.n)} ${esc(u.u)}</span><div class="t">${esc(u.t)}</div><div class="d">${esc(u.d)}</div><span class="go" style="color:${S.c}">들어가기 →</span></a>`).join('')}</div>`
     :`<div class="card empty"><div class="big">🌱</div><div style="font-family:Jua;font-size:22px">${esc(S.n)} 활동은 곧 올라와요</div></div>`;
 }
+/* 번호: 아침독서·함께 쓰기와 같은 번호(reading-num)를 써서, 한 번 쓰면 세 곳 모두 들어가요 */
+function enter(num){$('login').hidden=true;$('login').innerHTML='';$('main').hidden=false;$('who').textContent=num+'번'}
+function login(){
+  $('main').hidden=true;$('login').hidden=false;
+  $('login').innerHTML=`<div class="card login">
+    <div style="font-size:54px">📖</div>
+    <div class="big">과목별 학습</div>
+    <div class="muted">내 번호를 입력하세요</div>
+    <input type="number" id="numIn" min="1" max="999" inputmode="numeric" placeholder="번호">
+    <div><button class="btn solid" id="go">시작하기</button></div>
+    <div id="lerr" style="color:var(--bad)"></div></div>`;
+  const go=()=>{const v=parseInt($('numIn').value,10);if(!isNum(v)){$('lerr').textContent='내 번호를 숫자로 써 주세요. (예: 7)';return}LS.set('reading-num',String(v));enter(v)};
+  $('go').onclick=go;$('numIn').onkeydown=e=>{if(e.key==='Enter')go()};$('numIn').focus();
+}
+function start(){const n=LS.get('reading-num');if(n&&isNum(n))enter(n);else{LS.del('reading-num');login()}}
+$('chg').onclick=()=>{LS.del('reading-num');login()};
 window.addEventListener('hashchange',draw);
-draw();
+window.addEventListener('pageshow',e=>{if(e.persisted)start()});   /* 뒤로 가기로 돌아왔을 때 번호 다시 확인 */
+draw();start();
 if(db)db.ref('lessons_off').on('value',x=>{OFF=x.val()||{};draw()},()=>{});
 }
 </script>
