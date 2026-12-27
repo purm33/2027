@@ -66,7 +66,7 @@ textarea.in{width:100%;min-height:60px;box-sizing:border-box}
       <div class="row"><span class="lab">설명</span><textarea class="in" id="nd" maxlength="300" placeholder="(선택) 학생들에게 보여 줄 안내나 조건"></textarea></div>
       <div id="optWall">
         <div class="row"><span class="lab">모양</span><span class="seg" id="nlay"><button data-v="cols" class="on">칸 나누기</button><button data-v="group">모둠별로 나누기</button></span></div>
-        <div class="row"><label class="chk"><input type="checkbox" id="nnum"> 학생 화면에도 카드에 번호 보이기</label></div>
+        <div class="row"><label class="chk"><input type="checkbox" id="nnum"> 학생 화면에서 카드 번호 숨기기</label></div>
       </div>
       <div id="optCols">
         <div class="row" style="align-items:flex-start"><span class="lab" style="padding-top:8px">칸</span><div class="gcs" id="gcs"></div></div>
@@ -152,11 +152,11 @@ $('nCancel').onclick=()=>$('newCard').classList.add('hidden');
 $('nMake').onclick=async()=>{
   if(!need())return;const t=$('nt').value.trim();if(!t){toast('주제를 적어 주세요');return}
   const m={type:NT,t,d:$('nd').value.trim(),state:'off',ts:firebase.database.ServerValue.TIMESTAMP};
-  if(NT==='wall'){m.lay='cols';m.showNum=$('nnum').checked;
+  if(NT==='wall'){m.lay='cols';m.showNum=!$('nnum').checked;
     if(NL==='group'){m.byG=true;m.cols=Array.from({length:groupCount({})},(_,i)=>(i+1)+'모둠')}
     else{m.cols=colList();if(m.cols.length<2){toast('칸 이름을 두 개 이상 적어 주세요');return}}}
   else{m.cols=colList();m.each=true;if(!m.cols.length){toast('칸 이름을 하나 이상 적어 주세요');return}}
-  try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';GC=['',''];toast('판을 만들었어요. 학생에게 보이려면 🟢 열림을 눌러 주세요');location.hash='b-'+r.key}
+  try{const r=db.ref('boards/meta').push();await r.set(m);$('newCard').classList.add('hidden');$('nt').value='';$('nd').value='';$('nnum').checked=false;GC=['',''];toast('판을 만들었어요. 학생에게 보이려면 🟢 열림을 눌러 주세요');location.hash='b-'+r.key}
   catch(e){toast('만들지 못했어요. 로그인과 데이터베이스 규칙을 확인해 주세요')}
 };
 
@@ -215,16 +215,17 @@ let VIEW='list',SHOWNUM=true,BIG=false,SHOWN=null;
 function head(id){const m=META[id];
   return `<div class="row"><a class="btn" href="#" style="text-decoration:none">← 판 목록</a>
     <span class="r" style="display:flex;gap:6px;flex-wrap:wrap">${['off','open','lock'].map(s=>`<button class="sbtn ${s} ${m.state===s?'on':''}" data-st="${s}">${STATE_TXT[s]}</button>`).join('')}</span>
-    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${m.type==='wall'?`<button class="btn" id="numT">${SHOWNUM?'🔢 번호 숨기기':'🔢 번호 보기'}</button>`:''}
+    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${m.type==='wall'?`<button class="btn" id="numS">${m.showNum?'🙈 학생 화면 번호 숨기기':'🔢 학생 화면 번호 보이기'}</button><button class="btn" id="numT">${SHOWNUM?'내 화면 번호 숨기기':'내 화면 번호 보이기'}</button>`:''}
       <button class="btn" id="bigT">${BIG?'↙ 작은 화면':'🖥️ 큰 화면'}</button><a class="btn" href="board.html#b-${id}" target="_blank" style="text-decoration:none">👀 학생 화면 ↗</a><button class="btn" id="xl">⬇ 엑셀</button></span></div>
     <div class="bhead"><div><h2>${m.type==='group'?'👥':'📌'} ${bEsc(m.t)}</h2>${m.d?`<div class="muted" style="margin-top:4px;white-space:pre-wrap">${bEsc(m.d)}</div>`:''}</div><span class="st">${STATE_TXT[m.state]}</span></div>`}
 function bindHead(id){const v=$('boardView');
   v.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>setState(id,b.dataset.st));
+  if($('numS'))$('numS').onclick=async()=>{if(!need())return;const on=!META[id].showNum;try{await db.ref(`boards/meta/${id}/showNum`).set(on);toast(on?'학생 화면에 번호가 보여요 🔢':'학생 화면에서 번호를 숨겼어요 🙈')}catch(e){toast('바꾸지 못했어요')}};
   if($('numT'))$('numT').onclick=()=>{SHOWNUM=!SHOWNUM;route(true)};
   $('bigT').onclick=()=>{BIG=!BIG;route(true)};$('xl').onclick=()=>excel(id)}
 function drawWall(id){
   const m=META[id];let C={},L={},H={};
-  $('boardView').innerHTML=head(id)+`<div class="muted" style="font-size:14px;margin-bottom:8px">🙈를 누르면 그 카드가 학생 화면에서 숨겨져요 (쓴 학생 본인에게는 '선생님이 숨긴 카드'로 보여요). 번호는 선생님 화면에서만 보여요${m.showNum?' — 이 판은 학생 화면에도 번호가 보여요':''}.</div><div id="wall"></div>`;
+  $('boardView').innerHTML=head(id)+`<div class="muted" style="font-size:14px;margin-bottom:8px">🙈를 누르면 그 카드가 학생 화면에서 숨겨져요 (쓴 학생 본인에게는 '선생님이 숨긴 카드'로 보여요). 지금 학생 화면에는 카드 번호가 ${m.showNum?'보여요':'안 보여요'}.</div><div id="wall"></div>`;
   bindHead(id);
   const draw=()=>{const w=$('wall');if(!w)return;w.innerHTML=wallHTML(META[id],C,L,H,{teacher:true,showNum:SHOWNUM,canLike:false});
     if(!SHOWNUM)w.querySelectorAll('.pnum').forEach(e=>e.textContent='');
@@ -243,7 +244,7 @@ function drawGroups(id){
 }
 function route(force){
   const m=(location.hash||'').match(/^#b-([\w-]+)$/),id=m&&META[m[1]]?m[1]:null;
-  const key=id?id+':'+META[id].state+':'+BIG:'list';
+  const key=id?id+':'+META[id].state+':'+BIG+':'+!!META[id].showNum:'list';
   if(!force&&key===SHOWN)return;SHOWN=key;unsub();
   document.body.classList.toggle('bigscreen',!!(id&&BIG));
   $('listView').classList.toggle('hidden',!!id);$('boardView').classList.toggle('hidden',!id);$('loginCard').classList.toggle('hidden',!!(id&&BIG));

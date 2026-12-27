@@ -90,7 +90,7 @@ function drawWall(id){
         ${m.lay==='cols'?`<select id="ccol">${m.byG?'<option value="">우리 모둠 고르기</option>':''}${(m.cols||[]).map((c,i)=>`<option value="${i}">${bEsc(c)}</option>`).join('')}</select>`:''}
         <span class="muted" id="ccnt" style="font-size:14px"></span>
         <span style="margin-left:auto;display:flex;gap:8px"><button class="btn" id="ccancel">취소</button><button class="btn solid" id="csend">붙이기</button></span></div></div>
-    <div class="muted" style="font-size:14px;margin-bottom:8px">👍 친구 카드에 공감할 수 있어요. ${m.showNum?'카드에 번호가 보여요.':'카드에 이름과 번호는 보이지 않아요.'}${m.lay==='free'?' 내 카드는 끌어서 옮길 수 있어요.':''}</div>
+    <div class="muted" style="font-size:14px;margin-bottom:8px">👍 친구 카드에 공감할 수 있어요. <span id="numTip"></span>${m.lay==='free'?' 내 카드는 끌어서 옮길 수 있어요.':''}</div>
     <div id="wall"></div>`;
   bindTop();
   const paint=()=>{$('clrs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.c===CLR))};paint();
@@ -111,7 +111,7 @@ function drawWall(id){
       toast(EDIT?'고쳤어요':'붙였어요! 📌');$('comp').classList.remove('on');EDIT=null;
     }catch(e){toast('붙이지 못했어요. 다시 해 주세요')}
   };
-  const draw=()=>{if(DRAG)return;$('wall').innerHTML=wallHTML(META[id],W.cards,W.likes,W.hidden,{me:NUM,showNum:!!META[id].showNum,canEdit:META[id].state==='open',canLike:META[id].state==='open'});bindWall(id)};
+  const draw=()=>{if(DRAG)return;$('numTip').textContent=META[id].showNum?'카드에 쓴 사람의 번호가 보여요.':'카드에 번호는 보이지 않아요.';$('wall').innerHTML=wallHTML(META[id],W.cards,W.likes,W.hidden,{me:NUM,showNum:!!META[id].showNum,canEdit:META[id].state==='open',canLike:META[id].state==='open'});bindWall(id)};
   listen(`boards/cards/${id}`,v=>{W.cards=v;draw()});
   listen(`boards/likes/${id}`,v=>{W.likes=v;draw()});
   listen(`boards/hidden/${id}`,v=>{W.hidden=v;draw()});
